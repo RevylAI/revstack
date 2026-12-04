@@ -40,44 +40,53 @@ Revyl runs in the cloud. A browser session can't open `localhost` (`--url` refus
 ## 4. Start one session and run the checks
 
 ```bash
-revyl device start --platform web --url https://demo.playwright.dev/todomvc/ --open=false --timeout 600 --json --intent "verify: open the change's preview"
-revyl device type --target "the What needs to be done? input" --text "Buy milk" --json --intent "verify: add a todo"
-revyl device key ENTER --json --intent "verify: submit the todo"
-revyl device validation "The list shows Buy milk and the footer says 1 item left" --json --intent "verify: check 1"
-revyl device screenshot --out .verify/check-1.png --json --intent "verify: evidence for check 1"
-revyl device stop --wait --json --intent "verify: done, release the session"
+mkdir -p .verify
+APP_ID="$(revyl app create --name verify-todomvc --platform web --json --intent "verify: a web app for the demo" | jq -r .id)"
+revyl device start --platform web --app "$APP_ID" --url https://demo.playwright.dev/todomvc/ --open=false --timeout 600 --json --intent "verify: open the change's preview" > .verify/start.json
+SID="$(jq -r .session_id .verify/start.json)"
+revyl device type --session-id "$SID" --target "the What needs to be done? input" --text "Buy milk" --json --intent "verify: add a todo"
+revyl device key ENTER --session-id "$SID" --json --intent "verify: submit the todo"
+revyl device validation "The list shows Buy milk and the footer says 1 item left" --session-id "$SID" --json --intent "verify: check 1" > .verify/check-1.json
+revyl device screenshot --session-id "$SID" --out .verify/check-1.png --json --intent "verify: evidence for check 1"
+revyl device stop --session-id "$SID" --wait --json --intent "verify: done, release the session"
 ```
 
-`start` prints the `session_id` and the session link (`viewer_url`); keep both. Later commands act on the session this directory started; pass `--session-id <id>` when more than one is live.
+`start` prints the `session_id` and the session link (`viewer_url`); keep both. Pass `--session-id <id>` on every later command: without it, a command acts on whichever session this directory last started, which may not be yours.
+
+A web session needs a Revyl web app (`--app <web app id>`). Create one once with `revyl app create --name <name> --platform web --json` and reuse its `id`, or put it in `build.profiles.<name>.web.app_id` in `.revyl/config.yaml` so `start` reads it from there.
 
 | Platform | Start it with |
 | --- | --- |
-| Web | `revyl device start --platform web --url https://…` (a Revyl web app named after the host is found or created), or `--app <web app id> --url https://…` |
+| Web | `revyl device start --platform web --app <web app id> --url https://…` |
 | iOS, Android | `revyl device start --platform ios --app-id <app id>` (newest build on the branch), or `--build-version-id <id>`; `--platform android` likewise |
 | Signed in | Add `--session-profile <name>` from the project's `.revyl/config.yaml`, or `--cookies-file <storage state>` on web |
-| Safari | Start a Mac with `revyl computer create --os macos --json`, then `revyl device start --platform web --browser safari --computer <computer id> --url https://…` |
-| Cloud Mac | `revyl computer create --os macos --json`; drive it with `revyl computer exec`, `click`, `type`, `key`, `validation`; end it with `revyl computer stop` |
+| Safari | Start a Mac with `revyl computer create --os macos --wait --json` (its id is `computer_session_id`), then `revyl device start --platform web --app <web app id> --browser safari --computer <computer_session_id> --url https://…` |
+| Cloud Mac | `revyl computer create --os macos --wait --json` (its id is `computer_session_id`); drive it with `revyl computer exec`, `click`, `type`, `key`, `validation`; end it with `revyl computer stop <computer_session_id>` |
 
 - Reach the changed screen with exact actions (`tap --target`, `type --target … --text`, `key`, `scroll`, `navigate --url`) or `revyl device instruction "<one step>"` when you can only describe it, then run one `validation` per check, right after the steps it needs.
 - Read each step's result before the check that depends on it. A step that exits non-zero (such as `target_not_found`: a search box that already holds text no longer matches "the Search input") did nothing, so the check after it would judge the wrong screen: fix the step instead of running the check.
 - Write each step as one sentence about what is visible. Never put passwords, keys or customer data in step text: it is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`.
 - Screenshots go to `.verify/`, which you can gitignore. CLI output can print the page's host, so keep a private preview host out of anything you publish.
-- **Always stop the session**, including after a failure: `revyl device stop --wait`, or `revyl computer stop <id>`. `--timeout` (idle seconds) is the backstop if you can't.
+- **Always stop the session**, including after a failure: `revyl device stop --session-id <session_id> --wait`, or `revyl computer stop <computer_session_id>`. `--timeout` (idle seconds) is the backstop if you can't.
 
 ## 5. Report one verdict
 
 Only a check decides the verdict, never a step that merely ran.
 
-- **Pass:** every `validation` you ran came back passed, and at least one ran. A session that only acts or takes screenshots is never a pass.
-- **Fail:** a validation about the change came back failed. Quote Revyl's reason.
-- **Inconclusive:** anything else stopped the run before its checks answered, such as an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
+Read each check's JSON. `revyl device validation` prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless the check passed:
+
+- **Pass:** `step_output.validation_result` is `true` for every check you ran, and at least one ran. A session that only acts or takes screenshots is never a pass.
+- **Fail:** a check about the change has `validation_result` `false`. Quote `status_reason`, or `reasoning` when `status_reason` is empty.
+- **Inconclusive:** a check exited non-zero with no `validation_result` (such as `step_failed` or `validation_result_missing`), or anything else stopped the run before its checks answered: an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
+
+On a cloud Mac, `revyl computer validation` prints `status` instead: `passed` is a pass, `failed` a fail (quote `status_reason`), and `uncertain` is inconclusive.
 
 Report it like this:
 
 ```markdown
 **Verdict: PASS | FAIL | INCONCLUSIVE**: <one sentence>
 - Change: <branch or pull request>, <commit>
-- Session: <the session link>
+- Session: <the session link (`viewer_url`); on a cloud Mac, the `computer_session_id`, plus the `viewer_url` of any Safari session that ran inside it>
 - Checked: <each check, ✓ or ✗, with Revyl's reason for a ✗>
 - Not covered: <anything you couldn't check, and why>
 ```
