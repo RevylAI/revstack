@@ -55,6 +55,8 @@ revyl device start --platform web --app <app id> --url https://<preview>/ --open
 
 Keep the `session_id` and the session link (`viewer_url`) from its output. Pass `--session-id <id>` on every later call so nothing acts on another agent's session.
 
+`--timeout` counts idle seconds between action or check steps; `screenshot` doesn't reset it. When a probe waits minutes on server state (a run, a build), send `revyl device wait --duration-ms 500` at least every `--timeout`/2 seconds, or start with a longer `--timeout`.
+
 ## 3. Choose 5 to 8 attack themes
 
 Pick the themes that fit the flow's risk, always starting with the baseline. A theme may carry several checks in the same session (create: double click, duplicate name, bad input):
@@ -71,6 +73,7 @@ Pick the themes that fit the flow's risk, always starting with the baseline. A t
 | Permission or notification mid-flow | Revoke a permission or deliver a push while the flow runs | `permissions`, `push` (iOS, Android) | Recoverable; the app explains what it needs |
 | Bad input | Whitespace only, 300+ characters, markup, emoji, quotes, a duplicate name | `type --target … --text "<input>"` | Rejected with a message, or stored and shown as text |
 | Cancel mid-run | Close the dialog, press Escape or Cancel while the request runs | `key Escape`, or `tap` Cancel | No half-created record; the UI says what happened |
+| Interrupt a CLI command | Ctrl-C mid-upload or mid-run | `timeout -s INT <seconds> <command>` in the foreground; a background job started by a script ignores SIGINT, so `kill -INT $!` does nothing | Never silently lost; a rerun resumes or says exactly what to do |
 | Stale link | Open a deleted, never-existing or other account's record | `navigate --url <link>` | Contained: a clear not-found, never an empty page or someone else's data |
 
 Each CLI call is a round trip of about a second, so two separate `tap` calls are a slow re-click, never a double click; use `double-tap` for that.
@@ -86,13 +89,14 @@ Run each probe as a few commands, then judge it from evidence, not from the scre
 - **Judge from the server, not the screen.** The screen and the browser can both be wrong: a save the browser reports as aborted may have committed, and a second DELETE from a double click may show only in the request log while the screen looks fine. Every exactly-once and never-lost verdict quotes the server's records or `requests`, not a screenshot.
 - **Count by ids, not by time.** Read the server's state through the app's API, or its request log when you run the server. `revyl device requests --no-follow --json` shows that requests happened, with status and origin, but on the web it has no method and can reduce paths to `/:segment/:segment`, so it can't tell a create from a list refresh. Client and server clocks disagree, so match records and runs by their ids and the run's prefix, never by a time window.
 - **State settles in stages.** A status turns terminal, then a device is released, then a recording is attached. Poll the exact field you're judging, every few seconds up to a stated bound (30 s is a good default), before you call something a finding.
-- **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it.
+- **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it. For a run budget, read the run ids from the server's history for the record under test before and after every Run, and cancel any id beyond the allowed count before the next step: `[ "$(runs | wc -l)" -gt "$ALLOWED" ] && cancel_extras`.
 - **Let the screen settle before a timed attack.** Wait for a dialog or sheet to finish animating before a `double-tap`; a tap on a sliding button lands nowhere.
 - **Controls that only appear on hover** can't be reached by a described tap or an `instruction` (there is no hover command); tap them by coordinates read off a screenshot, and guard with a `validation` that the menu opened.
 - **An `uncertain` step** (such as `typed_text_unverified` or `click_unconfirmed`) may have worked: take a screenshot and check with a `validation` before redoing it, and never count it as passed or failed.
 - **On Android, `navigate` to a web URL** opens Chrome's first-run screens; tap past them (Use without an account, then No thanks) before the probe.
 - **Guard every `instruction`.** An instruction step on the wrong screen improvises: on a sign-in page it will fill the form it finds. Before each one, `validation` that the expected screen is showing and skip the probe as inconclusive if it isn't, and end the instruction with "If <the element> is not on screen, do nothing."
-- **Screen checks** use `revyl device validation "<what must be visible>"`, which prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless it passed. `validation_result` `true` held, `false` is a finding to judge (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` (`step_failed`, `validation_result_missing`) is inconclusive. A failed check is not the end of the run: carry on with the next probe.
+- **Guard taps in shared lists.** Before tapping a control in an org-wide list (an activity monitor, a builds table), `validation` that the list shows only your record, and skip the probe as inconclusive if it doesn't: a tap that lands on the next row stops someone else's work.
+- **Screen checks** use `revyl device validation "<what must be visible>"`, which prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless it passed. `validation_result` `true` held, `false` is a finding to judge (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` (`step_failed`, `validation_result_missing`) is inconclusive. With `--json`, the verdict is `.step_output.validation_result` (true or false). A failed validation exits 1 and prints its JSON again with the error, so capture stdout on its own and never run the script under `set -e`. A failed check is not the end of the run: carry on with the next probe.
 - **Evidence:** `revyl device screenshot --out .verify/chaos/<run-id>/<NN>-<probe>.png` at each decisive moment; `record` on iOS and Android for timing bugs; `logs` and `perf` when the app misbehaves; `revyl device report --session-id <id> --json` afterwards for every step and its reasoning.
 
 Read every screenshot before you judge a probe. A described tap can land on a look-alike, and a probe whose screenshot doesn't show the state you expected is inconclusive until you know why.
@@ -156,7 +160,7 @@ Rate each finding:
 | S3 medium | The user loses work or is misled, but can recover | Input lost after a rotation; a stale screen that hides a newer change |
 | S4 low | Cosmetic or confusing, with no harm | A stale label until reload; an unbounded name breaking a notification |
 
-Reproduce every S1 and S2 finding once more, with that probe alone, in a fresh session, before you report it. That session may also redo probes whose first run was inconclusive because of the harness, and the report says so. Likewise a run the harness cut short (a lost session, a script bug) may be rerun once for the probes that didn't run; keep both session links. Report it and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
+Reproduce every S1 and S2 finding once more, with that probe alone, in a fresh session, before you report it. That session may also redo probes whose first run was inconclusive because of the harness, and the report says so. Likewise a run the harness cut short (a lost session, a script bug) may be rerun once for the probes that didn't run; keep both session links. Before that rerun, dry-run the fixed script locally against the same pages. Never plan to adopt paid work started by an attempt that is exiting: its `EXIT` trap will cancel it. Report it and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
 
 The verdict:
 
@@ -196,6 +200,7 @@ List these under "Not covered" when a flow needs them; don't reach for another t
 - Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.
 - Blocking a request before it leaves (the tripwire can only notice it afterwards).
 - A double click on the web faster than `double-tap`, or three or more clicks in one burst.
+- Choosing a file in a page's file picker (`<input type=file>`) on the web. Attack an upload flow through the product's own CLI or API instead, and list the picker probes (refresh mid-upload, cancel while it inspects, wrong type) under Not covered.
 
 ## More
 
