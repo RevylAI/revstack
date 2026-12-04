@@ -22,7 +22,7 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 | A macOS app, a command-line tool or build that runs only on macOS, or a page that must be checked in Safari | A cloud Mac |
 | A cross-platform command-line tool | This machine: build it here at the commit under test and run it against a local fake of the service it calls, so nothing is billed. Use a cloud Mac only for macOS-only behavior |
 
-3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (web, backend, workers, Mac hosts), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
+3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (frontend, backend, workers), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
 4. Write 1 to 4 checks before you start. Each one names where to start, what to do and the visible result that counts as a pass, and becomes one `revyl device validation`. Check what the change is meant to do for a user, not what the code says.
 
 ## 2. Set up
