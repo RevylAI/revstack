@@ -7,7 +7,7 @@ description: Use on "/chaos", "chaos-test <flow>", "try to break <flow>", "hamme
 
 Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and end with one verdict and a list of what broke.
 
-Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. `revyl device --help` lists every command.
+Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On a non-zero exit, `device` and `app` commands may print the reason only on stderr, so read both. `revyl device --help` lists every command.
 
 ## What invoking /chaos authorizes, and what it never does
 
@@ -40,7 +40,7 @@ If the person named only a feature ("chaos-test workflows"), read the code to fi
 
 - Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id.
   - **Unmerged change:** a preview deployment of the branch (a public `https://` URL), or a build uploaded with `revyl build upload`.
-  - **Merged to dev or staging:** that environment, after confirming it holds the commit.
+  - **Merged to dev or staging:** that environment, after confirming it holds the commit. Components deploy separately (web, backend, workers, Mac hosts), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL.
   - **Production:** not a /chaos target.
 - A browser session can't open `localhost` (`--url` refuses it). On iOS and Android, `revyl device tunnel <port>` routes the app's connections to a server on this machine; on the web it doesn't, so use a public preview.
 - **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id` in `.revyl/config.yaml`); `start` fails without one. For a private or preview origin, create one with the run's prefix, `revyl app create --name chaos-<run-id>-web --platform web --json`, start with `--app <its id> --url <the page>`, and delete it in cleanup (`revyl app delete <id> --force`), so the host and its URL builds don't outlive the run in the organization.
@@ -79,7 +79,7 @@ Two tabs aren't a probe the CLI can run on the web yet: a second tab that shares
 
 ## 4. Run the probes and read ground truth
 
-**Dry-run the plan for free first.** Walk every probe once in a local browser against the same target (headless Chrome, or `playwright-cli` where it's installed), touching only the run's own test data, before you open a billed session. It finds the harness bugs that would otherwise burn sessions: sign-in redirects that aren't allowed, controls that only appear on hover, sheets still animating when you click, and labels a described tap won't find.
+**Dry-run the plan for free first.** Walk every probe once in a local browser against the same target (headless Chrome, or `playwright-cli` where it's installed), touching only the run's own test data, before you open a billed session. Don't dry-run with the CLI itself: a value it accepts locally can still provision a billed session before the worker refuses it. It finds the harness bugs that would otherwise burn sessions: sign-in redirects that aren't allowed, controls that only appear on hover, sheets still animating when you click, and labels a described tap won't find.
 
 Run each probe as a few commands, then judge it from evidence, not from the screen alone:
 
@@ -89,6 +89,8 @@ Run each probe as a few commands, then judge it from evidence, not from the scre
 - **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it.
 - **Let the screen settle before a timed attack.** Wait for a dialog or sheet to finish animating before a `double-tap`; a tap on a sliding button lands nowhere.
 - **Controls that only appear on hover** can't be reached by a described tap or an `instruction` (there is no hover command); tap them by coordinates read off a screenshot, and guard with a `validation` that the menu opened.
+- **An `uncertain` step** (such as `typed_text_unverified` or `click_unconfirmed`) may have worked: take a screenshot and check with a `validation` before redoing it, and never count it as passed or failed.
+- **On Android, `navigate` to a web URL** opens Chrome's first-run screens; tap past them (Use without an account, then No thanks) before the probe.
 - **Guard every `instruction`.** An instruction step on the wrong screen improvises: on a sign-in page it will fill the form it finds. Before each one, `validation` that the expected screen is showing and skip the probe as inconclusive if it isn't, and end the instruction with "If <the element> is not on screen, do nothing."
 - **Screen checks** use `revyl device validation "<what must be visible>"`, which prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless it passed. `validation_result` `true` held, `false` is a finding to judge (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` (`step_failed`, `validation_result_missing`) is inconclusive. A failed check is not the end of the run: carry on with the next probe.
 - **Evidence:** `revyl device screenshot --out .verify/chaos/<run-id>/<NN>-<probe>.png` at each decisive moment; `record` on iOS and Android for timing bugs; `logs` and `perf` when the app misbehaves; `revyl device report --session-id <id> --json` afterwards for every step and its reasoning.
