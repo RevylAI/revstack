@@ -64,9 +64,9 @@ revyl device start --platform ios --app-id "$APP" --build-version-id "$BUILD" \
   --timeout 300 --no-open --json --intent "$INTENT" > "$OUT/start.json" 2> "$OUT/start.err"
 SID=$(jq -r '.session_id // empty' "$OUT/start.json")
 [ -n "$SID" ] || { echo "start failed" > "$OUT/inconclusive"; exit 0; }
-trap 'revyl device stop --session-id "$SID" --wait --json --intent "$INTENT" > "$OUT/stop.json"' EXIT
+trap 'revyl device stop --session-id "$SID" --wait --json --intent "$INTENT" > "$OUT/stop.json" 2>&1' EXIT
 
-revyl device a11y get --session-id "$SID" --json --intent "$INTENT" > "$OUT/settings.json"
+revyl device a11y get --session-id "$SID" --json --intent "$INTENT" > "$OUT/settings.json" 2> "$OUT/settings.err"
 n=0
 step() {  # step <instruction|validation|navigate|wait|kill_app|open_app> "<text>"
   n=$((n+1)); local f; f=$(printf '%s/%02d-%s' "$OUT" "$n" "$1")
@@ -83,6 +83,8 @@ step validation "The product catalog is visible."
 step instruction "Search for Blue Morpho, open it, add one to the cart and open the cart."
 step validation "The cart holds exactly one Blue Morpho with its price and quantity."
 step validation "No text on screen is cut off, overlapping or unreadable, and every button is fully visible."
+# the baseline cell also runs:
+# step validation "Every label, price and icon on screen is readable against its background."
 ```
 
 - **Confirm the cell is what it claims.** `settings.json` (`revyl device a11y get`) reads back `font_size`, `appearance`, `increase_contrast`, `bold_text`, `reduce_motion` and `display_size` from the device (`null` where the platform has no such setting). Orientation isn't among them: check that the cell's screenshots are wider than tall, and `revyl device report --session-id "$SID" --no-steps --json` lists what the session started with in `launch_start_settings` (`kind`, `value`) next to `screen_width` and `screen_height`. If a setting the cell asked for isn't on screen, the cell is inconclusive, not a pass.
@@ -90,16 +92,16 @@ step validation "No text on screen is cut off, overlapping or unreadable, and ev
 - **The last validation is the matrix check.** For text-size, landscape and display-size cells, end with the layout validation above; for dark and contrast cells, use "Every label and icon is readable against its background". These catch what the flow's own validations don't look at.
 - **What a step returned:** each `NN-<type>.json` has `success` and `step_output.status`. An instruction that couldn't finish has `step_output.status: "failed"` and its reason in `step_output.status_reason`. A validation has `step_output.validation_result` (true or false) and its reason in `step_output.reasoning`; a false one also comes back with `success: false`. A failed step exits non-zero and prints `Error: …` on stderr, so keep stderr out of the JSON file (`2> "$f.err"`) and don't run the script with `set -e`. `success: false` with no `validation_result` and a `failed` status that names no screen problem means the step couldn't run.
 - **The session link:** `start.json` has `session_id` and `viewer_url`. The viewer needs a sign-in to the same Revyl organization; share it as is, and never create public links unless the person asks.
-- After the trap runs, `stop.json` should show the session stopped. If it reports `stopped: false`, run the stop again once and report the session as still running if it stays up.
+- After the trap runs, `stop.json` should say `stopped: true`. `stopped: false` with `stop_requested: true` means cleanup was still running after 30 seconds: run the same stop once more, confirm with `revyl device report --session-id "$SID" --no-steps --json` that `session_status` is `completed`, and report the session as still running if it isn't.
 
 ### 3b. Saved-test cells (device, OS version and orientation only)
 
-When the flow is a saved test that can't be replayed step by step, run the test itself per cell: `revyl test run <test-id> --build-id <build_id> --device-model "<Model>" --os-version "<Runtime>" --orientation landscape --no-open --json --intent "…" -t 900`. It waits for the run and ends with the test's own result and report; read `success` and the report link from its JSON. `revyl test run` has no appearance, text-size or accessibility flags, so those cells can't run this way: list them under Not covered.
+When the flow is a saved test that can't be replayed step by step, run the test itself per cell: `revyl test run <test-id> --build-id <build_id> --device-model "<Model>" --os-version "<Runtime>" --orientation landscape --no-open --json --intent "…" -t 900`. It waits for the run and prints one JSON object: `success`, `status`, `task_id`, `report_url`, `build_version` and, when it failed, `error_message`. `revyl test report <task_id> --json` has the step breakdown. `revyl test run` has no appearance, text-size or accessibility flags, so those cells can't run this way: list them under Not covered.
 
 ## 4. Judge every cell
 
 - **pass:** every validation returned `validation_result: true`, the settings read back as planned, and the screenshots agree.
-- **fail:** a validation returned `false`, or an instruction couldn't finish because of what the screen shows in this cell (a button pushed off screen, text that hides a control, a crash to the home screen). Quote `status_reason` and point at the screenshot.
+- **fail:** a validation returned `false`, or an instruction couldn't finish because of what the screen shows in this cell (a button pushed off screen, text that hides a control, a crash to the home screen). Quote the validation's `reasoning` or the instruction's `status_reason`, and point at the screenshot.
 - **inconclusive:** the session didn't start, a setting didn't apply, a step errored for a reason outside the app (`success: false` with no screen evidence), or the session ended under you.
 
 Before calling a cell fail, compare its screenshot with the baseline's at the same step, not only the two validation results: a model-judged check can pass the baseline and fail a cell on the very same pixels. If the baseline screenshot shows the same problem, it's a finding about the flow, not the setting: report it once, under the flow, and don't count it against the cell. Rerun a failed cell once, alone, to rule out a flaky step, and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else; every session is billed.
