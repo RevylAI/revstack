@@ -1,0 +1,16 @@
+{
+  "name": "revstack",
+  "description": "revstack: Revyl's slash skills for coding agents.",
+  "owner": {
+    "name": "Revyl",
+    "email": "support@revyl.ai"
+  },
+  "plugins": [
+    {
+      "name": "revstack",
+      "source": "./",
+      "description": "/verify checks a change end to end and /chaos attacks one flow like an impatient user, on real Revyl cloud browsers, simulators, emulators and Macs.",
+      "category": "development"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "revstack",
+  "version": "0.1.0",
+  "description": "Revyl's slash skills for coding agents: /verify checks a change end to end and /chaos attacks one flow like an impatient user, on real Revyl cloud browsers, simulators, emulators and Macs.",
+  "author": {
+    "name": "Revyl",
+    "email": "support@revyl.ai",
+    "url": "https://revyl.com"
+  },
+  "homepage": "https://github.com/RevylAI/revstack",
+  "repository": "https://github.com/RevylAI/revstack",
+  "keywords": ["revyl", "verify", "chaos", "e2e", "testing"],
+  "icon": "./.claude-plugin/icon.png"
+}
