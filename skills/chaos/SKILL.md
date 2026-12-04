@@ -14,7 +14,7 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. `r
 - **One flow per run, one session at a time.** Invoking /chaos is the go-ahead for the sessions this run needs, one at a time, for at most 20 minutes of attacks (45 if the person asks for more). Sessions are billed. A probe that needs two sessions at once needs the person's word first.
 - **User-level only.** /chaos does what one person with a browser or a phone could do. It never load-tests, floods, scans, kills servers, or injects faults into infrastructure. "Rapid" means a user's rapid: at most 5 repeats of one action.
 - **Never on production data.** Attack a preview deployment, a dev or staging environment, or a build. If the only place the flow runs is production, stop and say so; /verify can check production view-only.
-- **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports.
+- **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports. Give records suffixes no other record contains (`-dbl`, `-del`, never `-base` beside `-base2`): searches and described taps match substrings.
 - **Paid work has a budget.** Never press anything that sends email, invites or messages to real people, spends money, or starts paid work (a test run, a workflow run, a device, a build) unless that is the flow under test and the person said how many. Then that number is the budget: the first N starts are allowed, and the run stops at the next one.
 - **Paid work never outlives the run.** Record every session id and every run id the moment you get it. When the run ends, for any reason, stop or cancel each one that isn't in a terminal state, and read it back to confirm.
 - **Never fabricate a finding or a pass.** A probe that didn't run, or whose evidence is ambiguous, is inconclusive. Report what the evidence shows, with the caveat when the harness rather than the product may explain it.
@@ -31,7 +31,7 @@ Before you start a session, write down:
    - **Recoverable:** after an error, the user can retry without a reload; nothing stays stuck on a spinner or a disabled button.
    - **Consistent:** after a reload, the UI and the server agree.
    - **Released:** when the user leaves mid-operation (closes the tab, kills the app), whatever the server held for them (a device, a lock, a run) is released, and the app says so, within a stated time.
-   - **Contained:** input renders as text, never runs; no other user's data appears; a missing or forbidden record says so instead of rendering empty.
+   - **Contained:** input renders as text, never runs; no other user's data appears; a missing or forbidden record says so instead of rendering empty. Check cross-account access only through the signed-in user's own requests: a CI or staff API key may carry admin rights that bypass the organization's scoping.
 3. **The tripwire:** the actions the run must never take and the routes it must never call (running tests, starting devices, sending invites, paying), and the budget for any it may.
 
 If the person named only a feature ("chaos-test workflows"), read the code to find the flow's entry point, its write requests and its client-side guards (disabled buttons, pending flags, debounce, confirm dialogs). Guards that rely on a pending flag are the first things to attack.
@@ -43,7 +43,7 @@ If the person named only a feature ("chaos-test workflows"), read the code to fi
   - **Merged to dev or staging:** that environment, after confirming it holds the commit.
   - **Production:** not a /chaos target.
 - A browser session can't open `localhost` (`--url` refuses it). On iOS and Android, `revyl device tunnel <port>` routes the app's connections to a server on this machine; on the web it doesn't, so use a public preview.
-- **Web sessions need a web app** (`--app`). For a private or preview origin, create one with the run's prefix, `revyl app create --name chaos-<run-id>-web --platform web --json`, start with `--app <its id> --url <the page>`, and delete it in cleanup (`revyl app delete <id> --force`), so the host and its URL builds don't outlive the run in the organization.
+- **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id` in `.revyl/config.yaml`); `start` fails without one. For a private or preview origin, create one with the run's prefix, `revyl app create --name chaos-<run-id>-web --platform web --json`, start with `--app <its id> --url <the page>`, and delete it in cleanup (`revyl app delete <id> --force`), so the host and its URL builds don't outlive the run in the organization.
 - **The sign-in must outlast the run.** A test sign-in that expires mid-run sends every later probe to the sign-in page, which looks like a string of findings. Check how long the sign-in lasts, and judge any probe that lands on a sign-in page as inconclusive, not as a finding.
 - **Start signed in without typing a password into a step:** `--session-profile <name>` from the project's `.revyl/config.yaml`, `--cookies-file <storage state>` on web, or a single-use sign-in link the app offers, opened with `navigate`. Never put a reusable secret in a URL.
 - **Warm the first page** (load it once yourself) before the session opens it, and if `start` fails, try once more before calling the run inconclusive.
@@ -65,7 +65,7 @@ Pick the themes that fit the flow's risk, always starting with the baseline. A t
 | Double click | Two clicks on the submit, as fast as a hand does | `double-tap --target "<the submit button>"` | Exactly once |
 | Slow re-click | Click again 1 to 2 s later, when nothing seemed to happen | `tap --x <x> --y <y>` at the point the last tap reported | Exactly once; no click falls through to what's underneath once a dialog closes |
 | Reload mid-operation | Reload right after submitting | Web: `navigate --url <the current page>`. iOS, Android: `kill-app`, then `launch` | Never silently lost; consistent |
-| Close the tab or kill the app mid-operation | Leave for good while the request runs | Web: `stop` right after the submit. iOS, Android: `kill-app` right after | Released, within a stated time; no half-created record |
+| Close the tab or kill the app mid-operation | Leave for good while the request runs | Web: `stop --session-id <id>` right after the submit. iOS, Android: `kill-app` right after | Released, within a stated time; no half-created record |
 | Back mid-operation | Go back during or right after the operation | Android: `back`. iOS: `swipe` from the left edge | Consistent; no blank or broken screen |
 | Rotate, theme, text size mid-form | Change the device under a half-filled form | `set-orientation`, `set-appearance`, `set-font-size`, `a11y` (iOS, Android) | Never silently lost; input kept |
 | Permission or notification mid-flow | Revoke a permission or deliver a push while the flow runs | `permissions`, `push` (iOS, Android) | Recoverable; the app explains what it needs |
@@ -79,14 +79,18 @@ Two tabs aren't a probe the CLI can run on the web yet: a second tab that shares
 
 ## 4. Run the probes and read ground truth
 
+**Dry-run the plan for free first.** Walk every probe once in a local browser against the same target (headless Chrome, or `playwright-cli` where it's installed), touching only the run's own test data, before you open a billed session. It finds the harness bugs that would otherwise burn sessions: sign-in redirects that aren't allowed, controls that only appear on hover, sheets still animating when you click, and labels a described tap won't find.
+
 Run each probe as a few commands, then judge it from evidence, not from the screen alone:
 
 - **Judge from the server, not the screen.** The screen and the browser can both be wrong: a save the browser reports as aborted may have committed, and a second DELETE from a double click may show only in the request log while the screen looks fine. Every exactly-once and never-lost verdict quotes the server's records or `requests`, not a screenshot.
 - **Count by ids, not by time.** Read the server's state through the app's API, or its request log when you run the server. `revyl device requests --no-follow --json` shows that requests happened, with status and origin, but on the web it has no method and can reduce paths to `/:segment/:segment`, so it can't tell a create from a list refresh. Client and server clocks disagree, so match records and runs by their ids and the run's prefix, never by a time window.
 - **State settles in stages.** A status turns terminal, then a device is released, then a recording is attached. Poll the exact field you're judging, every few seconds up to a stated bound (30 s is a good default), before you call something a finding.
 - **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it.
+- **Let the screen settle before a timed attack.** Wait for a dialog or sheet to finish animating before a `double-tap`; a tap on a sliding button lands nowhere.
+- **Controls that only appear on hover** can't be reached by a described tap or an `instruction` (there is no hover command); tap them by coordinates read off a screenshot, and guard with a `validation` that the menu opened.
 - **Guard every `instruction`.** An instruction step on the wrong screen improvises: on a sign-in page it will fill the form it finds. Before each one, `validation` that the expected screen is showing and skip the probe as inconclusive if it isn't, and end the instruction with "If <the element> is not on screen, do nothing."
-- **Screen checks** use `revyl device validation "<what must be visible>"`. A failed validation in /chaos is a finding to judge, not the end of the run: carry on with the next probe.
+- **Screen checks** use `revyl device validation "<what must be visible>"`, which prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless it passed. `validation_result` `true` held, `false` is a finding to judge (quote `status_reason`, or `reasoning` when it's empty); a non-zero exit with no `validation_result` (`step_failed`, `validation_result_missing`) is inconclusive. A failed check is not the end of the run: carry on with the next probe.
 - **Evidence:** `revyl device screenshot --out .verify/chaos/<run-id>/<NN>-<probe>.png` at each decisive moment; `record` on iOS and Android for timing bugs; `logs` and `perf` when the app misbehaves; `revyl device report --session-id <id> --json` afterwards for every step and its reasoning.
 
 Read every screenshot before you judge a probe. A described tap can land on a look-alike, and a probe whose screenshot doesn't show the state you expected is inconclusive until you know why.
@@ -106,7 +110,7 @@ finish() {
 trap finish EXIT
 trap 'exit 143' TERM INT
 
-WEB_APP_ID="$(revyl app create --name "$RUN-web" --platform web --json --intent "chaos: a web app for this run only" | jq -r '.id // .app_id')"
+WEB_APP_ID="$(revyl app create --name "$RUN-web" --platform web --json --intent "chaos: a web app for this run only" | jq -r .id)"
 
 revyl device start --platform web --app "$WEB_APP_ID" --url https://demo.playwright.dev/todomvc/ --open=false --timeout 300 --json --intent "chaos: start" > "$OUT/start.json"
 SID="$(jq -r .session_id "$OUT/start.json")"
@@ -139,6 +143,7 @@ Mark each probe **ok** (every invariant held, with evidence), **finding** (an in
 - On a dev server, the framework's error overlay (Next.js, Vite) can cover the app and swallow clicks. A screenshot of a dev overlay is a harness artifact, not a finding; prefer a production build or a preview deployment.
 - A probe whose invariant depends on focus or visibility (refetch on focus, save on hide) is inconclusive unless `requests` shows the refetch or save.
 - The cloud browser has no emoji font: judge emoji from the server's stored value, not the screenshot.
+- Remote typing can arrive slower or faster than a person types, so a debounce may fire on every key or never: judge search by the final rows, not by request counts.
 
 Rate each finding:
 
@@ -149,7 +154,7 @@ Rate each finding:
 | S3 medium | The user loses work or is misled, but can recover | Input lost after a rotation; a stale screen that hides a newer change |
 | S4 low | Cosmetic or confusing, with no harm | A stale label until reload; an unbounded name breaking a notification |
 
-Reproduce every S1 and S2 finding once more, with that probe alone, in a fresh session, before you report it. That session may also redo probes whose first run was inconclusive because of the harness, and the report says so. Report it and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
+Reproduce every S1 and S2 finding once more, with that probe alone, in a fresh session, before you report it. That session may also redo probes whose first run was inconclusive because of the harness, and the report says so. Likewise a run the harness cut short (a lost session, a script bug) may be rerun once for the probes that didn't run; keep both session links. Report it and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
 
 The verdict:
 
@@ -182,9 +187,10 @@ Attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`,
 
 List these under "Not covered" when a flow needs them; don't reach for another tool to fake them:
 
-- Offline, slow or flaky network on any platform.
+- Offline, slow or flaky network on any platform. When you do get to test offline elsewhere, remember that many apps pause their own requests while offline (TanStack Query does by default) and send them on reconnect: that's the app, not the network emulation.
 - A second browser tab that shares the first one's storage and sign-in (`window.open` from the page; the cloud browser runs incognito until cognisim-monorepo#8744 deploys), and focus or visibility changes between tabs.
 - Reload, forward and back on the web as commands of their own (navigate to the same URL stands in for reload; `back` is documented for Android, and on a web session it went back once and returned a 504 `execution_uncertain` once).
+- Hover, and an expired or corrupted sign-in (editing the app's stored token), on the web.
 - Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.
 - Blocking a request before it leaves (the tripwire can only notice it afterwards).
 - A double click on the web faster than `double-tap`, or three or more clicks in one burst.
