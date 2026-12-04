@@ -55,7 +55,7 @@ revyl device start --platform web --app <app id> --url https://<preview>/ --open
 
 Keep the `session_id` and the session link (`viewer_url`) from its output. Pass `--session-id <id>` on every later call so nothing acts on another agent's session.
 
-`--timeout` counts idle seconds between action or check steps; `screenshot` doesn't reset it. When a probe waits minutes on server state (a run, a build), send `revyl device wait --duration-ms 500` at least every `--timeout`/2 seconds, or start with a longer `--timeout`.
+`--timeout` counts idle seconds between action or check steps; `screenshot` doesn't reset it. When a probe waits minutes on server state (a run, a build), send `revyl device wait --duration-ms 500` at least every `--timeout`/2 seconds, or start with a longer `--timeout`. On web, `wait --duration-ms` caps at 5000, and a larger value fails with an opaque 422: for longer waits, `sleep` in the script and send the 500 ms keep-alive.
 
 ## 3. Choose 5 to 8 attack themes
 
@@ -76,21 +76,26 @@ Pick the themes that fit the flow's risk, always starting with the baseline. A t
 | Interrupt a CLI command | Ctrl-C mid-upload or mid-run | `timeout -s INT <seconds> <command>` in the foreground; a background job started by a script ignores SIGINT, so `kill -INT $!` does nothing | Never silently lost; a rerun resumes or says exactly what to do |
 | Stale link | Open a deleted, never-existing or other account's record | `navigate --url <link>` | Contained: a clear not-found, never an empty page or someone else's data |
 
+`key` takes named keys (Enter, Escape, Tab, Backspace, Delete, Space, arrows, Home, End, PageUp, PageDown) or a modified ASCII letter or digit (`Alt+Shift+O`). F-keys and bare punctuation are refused ("invalid key").
+
 Each CLI call is a round trip of about a second, so two separate `tap` calls are a slow re-click, never a double click; use `double-tap` for that.
 
-Two tabs aren't a probe the CLI can run on the web yet: a second tab that shares the first one's sign-in needs `window.open` from the page, and Revyl's cloud browser keeps each tab's storage separate for now. Put two-tab staleness under "Not covered".
+A tab the page opens with `window.open` shares the sign-in and becomes the active tab, and the CLI has no way back to the first tab. Opening or closing a tab *while* a CLI command runs fails the whole session (`stale_target` / `protocol_error`). Open it from a page hook that fires at least 400 ms after the triggering command returns, run the tab-B probes last, and never call `window.close`. A stale first tab returning to the front stays under "Not covered".
 
 ## 4. Run the probes and read ground truth
 
 **Dry-run the plan for free first.** Walk every probe once in a local browser against the same target (headless Chrome, or `playwright-cli` where it's installed), touching only the run's own test data, before you open a billed session. Don't dry-run with the CLI itself: a value it accepts locally can still provision a billed session before the worker refuses it. It finds the harness bugs that would otherwise burn sessions: sign-in redirects that aren't allowed, controls that only appear on hover, sheets still animating when you click, and labels a described tap won't find.
 
+**Then smoke-test new command shapes.** A local dry run can't catch CLI or runtime limits. Before the first billed run, spend one 2-minute CLI session on every command shape the plan uses that you haven't used before (`key` values, long waits, tab hooks).
+
 Run each probe as a few commands, then judge it from evidence, not from the screen alone:
 
-- **Judge from the server, not the screen.** The screen and the browser can both be wrong: a save the browser reports as aborted may have committed, and a second DELETE from a double click may show only in the request log while the screen looks fine. Every exactly-once and never-lost verdict quotes the server's records or `requests`, not a screenshot.
+- **Judge from the server, not the screen.** The screen and the browser can both be wrong: a save the browser reports as aborted may have committed, and a second DELETE from a double click may show only in the request log while the screen looks fine. Every exactly-once and never-lost verdict quotes the server's records or `requests`, not a screenshot. Toasts vanish before the next CLI screenshot, about 1–2 s later: judge a toast in the dry run, or take the screenshot as the very next command, and say so when the CLI run didn't catch it.
 - **Count by ids, not by time.** Read the server's state through the app's API, or its request log when you run the server. `revyl device requests --no-follow --json` shows that requests happened, with status and origin, but on the web it has no method and can reduce paths to `/:segment/:segment`, so it can't tell a create from a list refresh. Client and server clocks disagree, so match records and runs by their ids and the run's prefix, never by a time window.
 - **State settles in stages.** A status turns terminal, then a device is released, then a recording is attached. Poll the exact field you're judging, every few seconds up to a stated bound (30 s is a good default), before you call something a finding.
 - **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it. For a run budget, read the run ids from the server's history for the record under test before and after every Run, and cancel any id beyond the allowed count before the next step: `[ "$(runs | wc -l)" -gt "$ALLOWED" ] && cancel_extras`.
-- **Let the screen settle before a timed attack.** Wait for a dialog or sheet to finish animating before a `double-tap`; a tap on a sliding button lands nowhere.
+- **Dev-server tools float over the app.** On a dev stack, framework dev-tools buttons, query devtools and feedback toolbars sit over corners and swallow taps. Turn them off in the stack's config, or tap by coordinates away from them.
+- **Let the screen settle before a timed attack.** Wait for a dialog or sheet to finish animating before a `double-tap`; a tap on a sliding button lands nowhere. Described taps miss icon-only buttons (kebab, ×, pencil): take their coordinates from the dry run and use `tap --x --y`.
 - **Controls that only appear on hover** can't be reached by a described tap or an `instruction` (there is no hover command); tap them by coordinates read off a screenshot, and guard with a `validation` that the menu opened.
 - **An `uncertain` step** (such as `typed_text_unverified` or `click_unconfirmed`) may have worked: take a screenshot and check with a `validation` before redoing it, and never count it as passed or failed.
 - **On Android, `navigate` to a web URL** opens Chrome's first-run screens; tap past them (Use without an account, then No thanks) before the probe.
@@ -139,7 +144,7 @@ d validation "The list still shows a todo named $RUN reload" > "$OUT/reload.json
 d screenshot --out "$OUT/03-after-reload.png" > /dev/null
 ```
 
-Run it with `timeout -s TERM 20m bash .verify/chaos/run.sh`, so the run has a hard stop and the `EXIT` trap still stops the session. The session's `--timeout` (idle seconds) is the backstop if even that fails.
+Check `stopped: true` in `stop`'s output, and repeat the stop once if it isn't. Run it with `timeout -s TERM 20m bash .verify/chaos/run.sh`, so the run has a hard stop and the `EXIT` trap still stops the session. The session's `--timeout` (idle seconds) is the backstop if even that fails.
 
 ## 5. Judge every probe
 
@@ -194,7 +199,8 @@ Attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`,
 List these under "Not covered" when a flow needs them; don't reach for another tool to fake them:
 
 - Offline, slow or flaky network on any platform. When you do get to test offline elsewhere, remember that many apps pause their own requests while offline (TanStack Query does by default) and send them on reconnect: that's the app, not the network emulation.
-- A second browser tab that shares the first one's storage and sign-in (`window.open` from the page; Revyl's cloud browser keeps each tab's storage separate for now), and focus or visibility changes between tabs.
+- Returning to the first tab after the page opened a second one, and focus or visibility changes between tabs.
+- **Known limit:** a tab the page opens or closes while a CLI command runs ends the whole session (`stale_target` / `protocol_error`). Avoid probes that trigger one mid-command until the runtime handles it.
 - Reload, forward and back on the web as commands of their own (navigate to the same URL stands in for reload; `back` is documented for Android, and on a web session it went back once and returned a 504 `execution_uncertain` once).
 - Hover, and an expired or corrupted sign-in (editing the app's stored token), on the web.
 - Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.
