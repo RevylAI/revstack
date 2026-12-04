@@ -6,7 +6,7 @@ Every revstack skill follows these rules, so a person who has used one already k
 
 - Skills drive Revyl with the `revyl` CLI, one command per step: `revyl device` for browsers, iOS simulators and Android emulators, `revyl computer` for Macs. No skill writes its own session layer or calls the Revyl API to start, drive or stop a session.
 - Pass `--json` on every call and read the JSON back, and pass `--intent "<what this step is for>"` so every command records what the agent meant.
-- Pass `--session-id <id>` on every call after `start`, so a step never acts on another agent's session.
+- Pass `--session-id <id>` on every call after `start`, `stop` included: without it, a command acts on whichever session the directory last started.
 - Skills describe only what the released CLI ships. Every example runs as written, and `revyl <command> --help` is the reference.
 - When a skill needs something the CLI can't do, the skill says so under "Not covered" and the gap goes to the CLI as a request. A skill never fakes it with another tool. The Verify SDK (`@revyl/verify`) is for scripts that must run unattended in CI, not the runtime of a skill.
 
@@ -28,7 +28,7 @@ Pick from facts, never from a branch name, and write down exactly what ran: a co
 The person never names a machine, a snapshot or a session. The skill decides:
 
 - **Start signed in** with the project's session profile (`--session-profile <name>` from `.revyl/config.yaml`), or `--cookies-file` on the web. Never type a password into a step or put one in a URL; `type --text-env <VARIABLE NAME>` types a secret without printing it. With no way to sign in, check only signed-out pages, or ask the person for one.
-- **Web sessions need a web app** (`--app`). A skill that opens a private or preview origin creates a web app with the run's prefix and deletes it when it ends, so the host doesn't stay behind in the organization.
+- **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id`); `start` fails without one. A skill that opens a private or preview origin creates a web app with the run's prefix and deletes it when it ends, so the host doesn't stay behind in the organization.
 - **Fresh when state is the question:** sign-in, sign-out, cookies, onboarding and first runs always get a fresh session.
 - **Bounded:** one session at a time unless the skill says otherwise and the person's ask covers it. Every `start` sets `--timeout` (idle seconds), anything scripted runs under an outer limit (`timeout -s TERM 20m bash run.sh`), and the session is stopped in an `EXIT` trap, including after a failure.
 - **Confirm the end:** `revyl device report --session-id <id> --json` shows the session finished (`session_status`) without opening anything. A session still running is reported, never left silently.
@@ -46,12 +46,13 @@ Every skill ends with exactly one verdict and the session link:
 ```markdown
 **Verdict: PASS | FAIL | INCONCLUSIVE**: <one sentence>
 - Change or flow: <what was checked>, <commit, deploy sha or build>
-- Session: <the session link>
+- Session: <the session link (`viewer_url`); on a cloud Mac, the `computer_session_id`>
 - Checked: <each check, ✓ or ✗, with the reason for a ✗>
 - Not covered: <what wasn't checked, and why>
 ```
 
 - Only a check decides the verdict, never a step that merely ran. A check is a `revyl device validation` (or `revyl computer validation`), or state read from the server. A run that only acted is never a PASS.
+- Read the check's fields, not its exit code alone. `revyl device validation`: `step_output.validation_result` `true` passes and `false` fails (quote `status_reason`, or `reasoning` when it's empty); a non-zero exit with no `validation_result` is inconclusive. `revyl computer validation`: `status` `passed`, `failed`, or `uncertain` (inconclusive).
 - FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
 - Never fabricate a pass. Rerun at most once, with one change: every step is billed.
 - A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
