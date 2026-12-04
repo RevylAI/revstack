@@ -40,7 +40,7 @@ If the person named only a feature ("chaos-test workflows"), read the code to fi
 
 - Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id.
   - **Unmerged change:** a preview deployment of the branch (a public `https://` URL), or a build uploaded with `revyl build upload`.
-  - **Merged to dev or staging:** that environment, after confirming it holds the commit. Components deploy separately (web, backend, workers, Mac hosts), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL.
+  - **Merged to dev or staging:** that environment, after confirming it holds the commit. Components deploy separately (web, backend, workers, Mac hosts), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
   - **Production:** not a /chaos target.
 - A browser session can't open `localhost` (`--url` refuses it). On iOS and Android, `revyl device tunnel <port>` routes the app's connections to a server on this machine; on the web it doesn't, so use a public preview.
 - **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id` in `.revyl/config.yaml`); `start` fails without one. For a private or preview origin, create one with the run's prefix, `revyl app create --name chaos-<run-id>-web --platform web --json`, start with `--app <its id> --url <the page>`, and delete it in cleanup (`revyl app delete <id> --force`), so the host and its URL builds don't outlive the run in the organization.
@@ -75,7 +75,7 @@ Pick the themes that fit the flow's risk, always starting with the baseline. A t
 
 Each CLI call is a round trip of about a second, so two separate `tap` calls are a slow re-click, never a double click; use `double-tap` for that.
 
-Two tabs aren't a probe the CLI can run on the web yet: a second tab that shares the first one's sign-in needs `window.open` from the page, and the cloud browser runs incognito until cognisim-monorepo#8744 deploys. Put two-tab staleness under "Not covered".
+Two tabs aren't a probe the CLI can run on the web yet: a second tab that shares the first one's sign-in needs `window.open` from the page, and Revyl's cloud browser keeps each tab's storage separate for now. Put two-tab staleness under "Not covered".
 
 ## 4. Run the probes and read ground truth
 
@@ -162,7 +162,7 @@ The verdict:
 
 - **FAIL:** any S1 or S2 finding.
 - **PASS:** the baseline passed, most probes ran, and no finding is above S3. Findings at S3 and S4 are listed, not hidden.
-- **INCONCLUSIVE:** the baseline couldn't run (sign-in, nothing reachable, a session that wouldn't start twice, a plan refusal), or most probes were inconclusive.
+- **INCONCLUSIVE:** the baseline couldn't run (the environment doesn't run the change yet, such as `screen_ax_unsupported`; sign-in; nothing reachable; a session that wouldn't start twice; a plan refusal), or most probes were inconclusive.
 
 ## 6. Clean up, confirm the end, and report
 
@@ -190,7 +190,7 @@ Attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`,
 List these under "Not covered" when a flow needs them; don't reach for another tool to fake them:
 
 - Offline, slow or flaky network on any platform. When you do get to test offline elsewhere, remember that many apps pause their own requests while offline (TanStack Query does by default) and send them on reconnect: that's the app, not the network emulation.
-- A second browser tab that shares the first one's storage and sign-in (`window.open` from the page; the cloud browser runs incognito until cognisim-monorepo#8744 deploys), and focus or visibility changes between tabs.
+- A second browser tab that shares the first one's storage and sign-in (`window.open` from the page; Revyl's cloud browser keeps each tab's storage separate for now), and focus or visibility changes between tabs.
 - Reload, forward and back on the web as commands of their own (navigate to the same URL stands in for reload; `back` is documented for Android, and on a web session it went back once and returned a 504 `execution_uncertain` once).
 - Hover, and an expired or corrupted sign-in (editing the app's stored token), on the web.
 - Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.

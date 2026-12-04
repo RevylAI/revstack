@@ -12,7 +12,7 @@ Every revstack skill follows these rules, so a person who has used one already k
 
 ## 2. Picking the environment
 
-Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (web, backend, workers, Mac hosts), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL.
+Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (web, backend, workers, Mac hosts), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
 
 | The change or flow is | Target | Writes |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ The person never names a machine, a snapshot or a session. The skill decides:
 - **Start signed in** with the project's session profile (`--session-profile <name>` from `.revyl/config.yaml`), or `--cookies-file` on the web. Never type a password into a step or put one in a URL; `type --text-env <VARIABLE NAME>` types a secret without printing it. With no way to sign in, check only signed-out pages, or ask the person for one.
 - **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id`); `start` fails without one. A skill that opens a private or preview origin creates a web app with the run's prefix and deletes it when it ends (`revyl app delete <id> --force --json`; without `--force` it asks for confirmation even with `--json`), so the host doesn't stay behind in the organization.
 - **Fresh when state is the question:** sign-in, sign-out, cookies, onboarding and first runs always get a fresh session.
-- **Cloud Macs that run checks** start with `revyl computer create --os macos --inference --wait --json`; without `--inference`, `validation` and `wait` are refused with `step_engine_unavailable`. The id is `computer_session_id`.
+- **Cloud Macs that run checks** start with `revyl computer create --os macos --inference --wait --json`; without `--inference`, `validation` and `extract` are refused with `step_engine_unavailable` (`instruction` falls back to hosted). The id is `computer_session_id`.
 - **Dry runs can bill:** a value the CLI accepts locally can still provision a session before the worker refuses it, so treat any dry-run `start` as billed.
 - **Bounded:** one session at a time unless the skill says otherwise and the person's ask covers it. Every `start` sets `--timeout` (idle seconds), anything scripted runs under an outer limit (`timeout -s TERM 20m bash run.sh`), and the session is stopped in an `EXIT` trap, including after a failure.
 - **Confirm the end:** `revyl device report --session-id <id> --json` shows the session finished (`session_status` `completed` or `failed`) without opening anything; that also settles a stop warning that cleanup isn't confirmed. A session still running is reported, never left silently.
@@ -55,7 +55,7 @@ Every skill ends with exactly one verdict and the session link:
 
 - Only a check decides the verdict, never a step that merely ran. A check is a `revyl device validation` (or `revyl computer validation`), or state read from the server. A run that only acted is never a PASS.
 - Read the check's fields, not its exit code alone. `revyl device validation`: `step_output.validation_result` `true` passes and `false` fails (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` is inconclusive. `revyl computer validation`: `status` `passed`, `failed`, or `uncertain` (inconclusive); its reason can be a bare score, so pair a passing check with one false control statement and read the screenshot. A step that ended `uncertain` may have worked: check it with a validation, never count it as passed or failed.
-- FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
+- FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: the environment doesn't run the change yet (such as `screen_ax_unsupported`), a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
 - Never fabricate a pass. Rerun at most once, with one change: every step is billed.
 - A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
 
