@@ -76,7 +76,7 @@ Only a check decides the verdict, never a step that merely ran.
 Read each check's JSON. `revyl device validation` prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless the check passed:
 
 - **Pass:** `step_output.validation_result` is `true` for every check you ran, and at least one ran. A session that only acts or takes screenshots is never a pass.
-- **Fail:** a check about the change has `validation_result` `false`. Quote `status_reason`, or `reasoning` when `status_reason` is empty.
+- **Fail:** a check about the change has `validation_result` `false`. Quote `status_reason`; when it's empty, quote `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`.
 - **Inconclusive:** a check exited non-zero with no `validation_result` (such as `step_failed` or `validation_result_missing`), or anything else stopped the run before its checks answered: an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
 
 On a cloud Mac, `revyl computer validation` prints `status` instead: `passed` is a pass, `failed` a fail (quote `status_reason`), and `uncertain` is inconclusive.
