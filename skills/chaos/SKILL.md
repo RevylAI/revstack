@@ -1,194 +1,165 @@
 ---
 name: chaos
-description: Use on "/chaos", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / goes offline here". It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator, Android emulator or Mac through the Verify SDK, with double and rapid actions, refresh and back mid-operation, two tabs, offline, bad input, cancel mid-run and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
+description: Use on "/chaos", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / closes the app here". It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the revyl CLI, with double and slow re-clicks, reloads and back mid-operation, closing the tab or killing the app mid-operation, rotation, permissions and notifications mid-flow, bad input and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
 ---
 
 # /chaos
 
-Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, refreshes while it saves, goes back halfway, opens it in two tabs, loses the network, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user, attack it on purpose, check what must stay true after each attack, and end with one verdict and a list of what broke.
+Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and end with one verdict and a list of what broke.
 
-/chaos runs on the Verify SDK (`@revyl/verify`), the same runtime as /verify. The `revyl-verify` skill (from the Verify plugin, or written by `npx @revyl/verify init`) is the full SDK reference; the installed package's docs are in `node_modules/@revyl/verify/docs/`.
+Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. `revyl device --help` lists every command.
 
 ## What invoking /chaos authorizes, and what it never does
 
-- **One flow per run, one session at a time.** Invoking /chaos is the go-ahead for the sessions this run needs, one at a time, for at most 20 minutes of attacks (45 if the person asks for more). Sessions are billed. A probe that needs two signed-in users at once needs the person's word first.
+- **One flow per run, one session at a time.** Invoking /chaos is the go-ahead for the sessions this run needs, one at a time, for at most 20 minutes of attacks (45 if the person asks for more). Sessions are billed. A probe that needs two sessions at once needs the person's word first.
 - **User-level only.** /chaos does what one person with a browser or a phone could do. It never load-tests, floods, scans, kills servers, or injects faults into infrastructure. "Rapid" means a user's rapid: at most 5 repeats of one action.
 - **Never on production data.** Attack a preview deployment, a dev or staging environment, or a build. If the only place the flow runs is production, stop and say so; /verify can check production view-only.
-- **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports. Never press anything that sends email, invites or messages to real people, spends money, or starts paid work outside the session (a test run, a device, a build) unless that is the flow under test and the person said so. Put those requests on a tripwire (step 4) so the script blocks them.
+- **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports.
+- **Paid work has a budget.** Never press anything that sends email, invites or messages to real people, spends money, or starts paid work (a test run, a workflow run, a device, a build) unless that is the flow under test and the person said how many. Then that number is the budget: the first N starts are allowed, and the run stops at the next one.
+- **Paid work never outlives the run.** Record every session id and every run id the moment you get it. When the run ends, for any reason, stop or cancel each one that isn't in a terminal state, and read it back to confirm.
 - **Never fabricate a finding or a pass.** A probe that didn't run, or whose evidence is ambiguous, is inconclusive. Report what the evidence shows, with the caveat when the harness rather than the product may explain it.
-- **Secrets:** passwords, API keys, login links, `cdp()` URLs, signed recording URLs and private preview hosts never go into step text, logs, artifacts or the report. Step text is sent to Revyl and printed. Read secrets from files or environment variables inside the script and redact them from anything it writes.
+- **Secrets:** passwords, API keys, sign-in links and private preview hosts never go into step text, arguments you'd publish, logs, artifacts or the report. Step text is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`. CLI output, start errors included, can print the target host as a bare hostname, not only as a URL, so filter the hostname out of everything you keep. Revyl's Sessions list names a session after its web app, so mask that list in screenshots when the target is private.
 
-## 1. Pin the flow and its invariants
+## 1. Pin the flow, its invariants and its tripwire
 
-Before you open a session, write down:
+Before you start a session, write down:
 
-1. **The flow:** where it starts, the user's steps, the visible end state, and the records it writes (and how to delete them).
+1. **The flow:** where it starts, the user's steps, the visible end state, the records it writes and how to delete them.
 2. **The invariants**, what must stay true after any attack. Most flows share these:
-   - **Exactly once:** one user intent creates one record, sends one request that changes state, charges once.
-   - **Never silently lost:** if the app says it saved, the server has it; if it didn't save, the user is told and keeps their input.
+   - **Exactly once:** one user intent creates one record, sends one request that changes state, starts one run, charges once.
+   - **Never silently lost:** if the app says it saved, the server has it; if it didn't, the user is told and keeps their input.
    - **Recoverable:** after an error, the user can retry without a reload; nothing stays stuck on a spinner or a disabled button.
    - **Consistent:** after a reload, the UI and the server agree.
+   - **Released:** when the user leaves mid-operation (closes the tab, kills the app), whatever the server held for them (a device, a lock, a run) is released, and the app says so, within a stated time.
    - **Contained:** input renders as text, never runs; no other user's data appears; a missing or forbidden record says so instead of rendering empty.
-3. **The tripwire:** the requests the run must never send, such as running tests, starting devices, sending invites or paying.
+3. **The tripwire:** the actions the run must never take and the routes it must never call (running tests, starting devices, sending invites, paying), and the budget for any it may.
 
-If the person named only a feature ("chaos-test workflows"), read the code to find the flow's entry point, its write requests and its client-side guards (disabled buttons, pending flags, debounce, confirm dialogs). Guards that rely on a pending flag or React state are the first things to attack.
+If the person named only a feature ("chaos-test workflows"), read the code to find the flow's entry point, its write requests and its client-side guards (disabled buttons, pending flags, debounce, confirm dialogs). Guards that rely on a pending flag are the first things to attack.
 
-## 2. Pick the environment and get signed in
+## 2. Pick the environment and start signed in
 
 - Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id.
-  - **Unmerged change:** a preview deployment of the branch (a public `https://` URL), or a build uploaded to Revyl.
+  - **Unmerged change:** a preview deployment of the branch (a public `https://` URL), or a build uploaded with `revyl build upload`.
   - **Merged to dev or staging:** that environment, after confirming it holds the commit.
   - **Production:** not a /chaos target.
-- Revyl's cloud browsers and devices can't reach `localhost` or a private network. With no reachable URL or build, the run is INCONCLUSIVE; ask for one.
-- **Sign in without typing a password:** start with the project's session profile, `open(target, { profile: 'signed-in' })` from `.revyl/config.yaml`, or the web target's test-only `signIn` route. A single-use sign-in link the app offers works too: read it from a file inside the script, navigate to it, delete the file. Revyl's cloud browser may not keep third-party cookies, so an app whose sign-in lives on another site can come back signed out on a preview origin; if the baseline check shows a sign-in page, that's an environment limit to report, not a product finding.
-- **Fresh by default.** Attacks on sign-in, sign-out, cookies, onboarding and first runs always use a fresh session. Use a kept Mac (`openPersistent`) only when the flow needs a Mac and the plan allows it; never save a snapshot of a signed-in machine unless the person asked.
+- A browser session can't open `localhost` (`--url` refuses it). On iOS and Android, `revyl device tunnel <port>` routes the app's connections to a server on this machine; on the web it doesn't, so use a public preview.
+- **Web sessions need a web app** (`--app`). For a private or preview origin, create one with the run's prefix, `revyl app create --name chaos-<run-id>-web --platform web --json`, start with `--app <its id> --url <the page>`, and delete it in cleanup (`revyl app delete <id> --force`), so the host and its URL builds don't outlive the run in the organization.
+- **The sign-in must outlast the run.** A test sign-in that expires mid-run sends every later probe to the sign-in page, which looks like a string of findings. Check how long the sign-in lasts, and judge any probe that lands on a sign-in page as inconclusive, not as a finding.
+- **Start signed in without typing a password into a step:** `--session-profile <name>` from the project's `.revyl/config.yaml`, `--cookies-file <storage state>` on web, or a single-use sign-in link the app offers, opened with `navigate`. Never put a reusable secret in a URL.
+- **Warm the first page** (load it once yourself) before the session opens it, and if `start` fails, try once more before calling the run inconclusive.
+- **Fresh by default.** Attacks on sign-in, sign-out, cookies, onboarding and first runs always use a fresh session.
 
-## 3. Choose 5 to 8 probes
-
-Pick the probes that fit the flow's risk, always starting with the baseline:
-
-| Probe | The attack | Web (Playwright over `session.cdp()`) | iOS, Android | Invariant it tests |
-| --- | --- | --- | --- | --- |
-| Baseline | Run the happy path once | Steps + one `validation()` | Same | The flow works at all; if not, stop: INCONCLUSIVE |
-| Rapid repeat | Click or tap the submit 3 times, ~40 ms apart | `page.mouse.click(x, y)` ×3 at the button's centre, so a disabled button doesn't stop the clicks | `tap({ target }, { settle: false })` ×3 | Exactly once |
-| Slow re-click | Click again 1 to 2 s later, when nothing seemed to happen | Same, with a delay | Same | Exactly once; no click falls through to what's underneath |
-| Refresh mid-operation | Reload 100 to 300 ms after submitting | `submit.click({ noWaitAfter: true })`, then `page.reload()` | `launchApp()` to relaunch | Never silently lost; consistent |
-| Back and forward | Go back during or right after the operation, then forward | `page.goBack()`, `page.goForward()` | `back()` on Android | Consistent; no blank or broken page |
-| Two tabs | Change the same record in two tabs | `context.newPage()` (Verify follows the new tab until it closes) | Two sessions, with the person's word | Last write wins visibly, or a conflict is shown; no stale overwrite without notice |
-| Offline | Lose the network, act, come back | `context.setOffline(true)`, act, `setOffline(false)` | Not available: list it as not covered | Recoverable; never silently lost |
-| Bad input | Whitespace only, 300+ characters, markup, emoji, quotes, a duplicate name | `fill()` | `type({ target }, text)` | Rejected with a message, or stored and shown as text |
-| Cancel mid-run | Close the dialog, press Escape or Cancel while the request runs | `page.keyboard.press('Escape')` | `pressKey` or a tap | No half-created record; the UI says what happened |
-| Stale link | Open a deleted, never-existing or other account's record | `page.goto(url)` | `openUrl(url)` | Contained: a clear not-found, never an empty page or someone else's data |
-
-Measure each invariant with ground truth, not only the screen: count the write requests in the page's network events, and read the server's state through the app's own API or a reload. Use `validation({ soft: true })` for what only the screen can show (an error message, a stuck spinner, a broken layout), so one finding doesn't stop the run.
-
-## 4. Write and run one script
-
-Node.js 22.18 or later: `npm install -D @revyl/verify playwright-core`, and check the sign-in with `npx @revyl/verify whoami`, which starts nothing. Save the script as `verify/chaos.mts` and run it with `timeout -s TERM 20m node verify/chaos.mts`, so the run has a hard stop; Verify closes the session when it gets the signal.
-
-This one runs as written against a public demo app; replace the target, the probes and the invariants with your flow's:
-
-```ts
-import { open } from '@revyl/verify';
-import { chromium } from 'playwright-core';
-import fs from 'node:fs';
-
-const RUN = `chaos-${Date.now().toString(36)}`;
-const OUT = `.verify/chaos/${RUN}`;
-fs.mkdirSync(OUT, { recursive: true });
-const START = 'https://demo.playwright.dev/todomvc/';
-const results: { probe: string; verdict: 'ok' | 'finding' | 'inconclusive'; detail: unknown }[] = [];
-const record = (probe: string, verdict: 'ok' | 'finding' | 'inconclusive', detail: unknown) => {
-  results.push({ probe, verdict, detail });
-  console.log(`[chaos] ${probe}: ${verdict} ${JSON.stringify(detail)}`);
-};
-
-const session = await open({ platform: 'web', app: { url: START }, idleTimeoutSeconds: 300 });
-let shots = 0;
-const shot = (label: string) => session.screenshot({ path: `${OUT}/${String(++shots).padStart(2, '0')}-${label}.png` });
-try {
-  const browser = await chromium.connectOverCDP((await session.cdp()).url);
-  const context = browser.contexts()[0]!;
-  const page = context.pages()[0]!;
-  const input = page.getByPlaceholder('What needs to be done?');
-  const items = page.getByTestId('todo-item');
-
-  await input.fill(`${RUN} baseline`);
-  await input.press('Enter');
-  const baseline = await session.validation(`The list shows one todo named "${RUN} baseline"`, { soft: true });
-  await shot('baseline');
-  if (!baseline.passed) throw new Error(`Baseline failed: ${baseline.reason}`);
-
-  await input.fill(`${RUN} rapid`);
-  for (let i = 0; i < 3; i++) await input.press('Enter', { noWaitAfter: true });
-  const rapid = await items.filter({ hasText: `${RUN} rapid` }).count();
-  await shot('rapid-enter');
-  record('triple Enter', rapid === 1 ? 'ok' : 'finding', { created: rapid });
-
-  const before = await items.count();
-  await input.fill('     ');
-  await input.press('Enter');
-  record('whitespace-only name', (await items.count()) === before ? 'ok' : 'finding', { before, after: await items.count() });
-
-  let scriptRan = false;
-  page.once('dialog', async (d) => { scriptRan = true; await d.dismiss(); });
-  await input.fill(`${RUN} <img src=x onerror=alert(1)> ü ${'x'.repeat(300)}`);
-  await input.press('Enter');
-  await shot('markup-long');
-  const layout = await session.validation('Every todo text stays inside the list column; nothing overflows off the page', { soft: true });
-  record('markup and 300-character name', scriptRan || !layout.passed ? 'finding' : 'ok', { scriptRan, layout: layout.reason });
-
-  await input.fill(`${RUN} refresh`);
-  await input.press('Enter', { noWaitAfter: true });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const survived = await items.filter({ hasText: `${RUN} refresh` }).count();
-  await shot('after-reload');
-  record('reload right after add', survived === 1 ? 'ok' : 'finding', { itemsAfterReload: survived });
-
-  const second = await context.newPage();
-  await second.goto(START);
-  const sharedState = await second.getByTestId('todo-item').filter({ hasText: `${RUN} baseline` }).count();
-  await second.getByPlaceholder('What needs to be done?').fill(`${RUN} from tab 2`);
-  await second.getByPlaceholder('What needs to be done?').press('Enter');
-  await second.getByTestId('todo-item').filter({ hasText: `${RUN} from tab 2` }).waitFor();
-  await second.close();
-  await page.reload();
-  const fromTab2 = await items.filter({ hasText: `${RUN} from tab 2` }).count();
-  if (sharedState === 0) record('add in a second tab', 'inconclusive', { reason: 'the second tab did not see the first tab\'s todos, so the tabs share no storage here' });
-  else record('add in a second tab', fromTab2 === 1 ? 'ok' : 'finding', { visibleInFirstTabAfterReload: fromTab2 });
-
-  await context.setOffline(true);
-  await input.fill(`${RUN} offline`);
-  await input.press('Enter');
-  await context.setOffline(false);
-  await page.reload();
-  const offline = await items.filter({ hasText: `${RUN} offline` }).count();
-  await shot('after-offline');
-  record('add while offline', offline === 1 ? 'ok' : 'finding', { keptAfterReconnectAndReload: offline });
-
-  await browser.close();
-} catch (error) {
-  record('run', 'inconclusive', { error: String((error as Error).message).slice(0, 300) });
-  process.exitCode = 1;
-} finally {
-  fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
-  await session.close();
-}
+```bash
+revyl device start --platform web --app <app id> --url https://<preview>/ --open=false --timeout 300 --json --intent "chaos: start the run's session"
 ```
 
-For a flow with a server behind it, add to the same script:
+Keep the `session_id` and the session link (`viewer_url`) from its output. Pass `--session-id <id>` on every later call so nothing acts on another agent's session.
 
-- **A network log:** `page.on('request')` and `page.on('response')` for `fetch` and `xhr`, writing the method, the path without its host or query, the status and a timestamp to `${OUT}/events.jsonl`. Count write requests per probe from it.
-- **The tripwire:** `context.route((url) => FORBIDDEN.test(url.pathname), (route) => route.request().method() === 'GET' ? route.continue() : route.abort('blockedbyclient'))`, logging every block. A block is a finding about the run, not the product: report it.
-- **Cleanup in `finally`:** after `session.close()`, delete every record whose name starts with the run's prefix, through the app's API, and write what was deleted to `${OUT}/cleanup.json`.
-- **iOS and Android:** there is no `cdp()`; drive with `instruction()`, `tap()`, `type()` and `launchApp()`, and judge with `validation({ soft: true })` and the app's API.
+## 3. Choose 5 to 8 attack themes
 
-Read every screenshot before you judge a probe. A described click can land on a look-alike, and a probe whose screenshot doesn't show the state you expected is inconclusive until you know why.
+Pick the themes that fit the flow's risk, always starting with the baseline. A theme may carry several checks in the same session (create: double click, duplicate name, bad input):
+
+| Probe | The attack | With the CLI | Invariant it tests |
+| --- | --- | --- | --- |
+| Baseline | Run the happy path once | Steps, then `validation` | The flow works at all; if not, stop: INCONCLUSIVE |
+| Double click | Two clicks on the submit, as fast as a hand does | `double-tap --target "<the submit button>"` | Exactly once |
+| Slow re-click | Click again 1 to 2 s later, when nothing seemed to happen | `tap --x <x> --y <y>` at the point the last tap reported | Exactly once; no click falls through to what's underneath once a dialog closes |
+| Reload mid-operation | Reload right after submitting | Web: `navigate --url <the current page>`. iOS, Android: `kill-app`, then `launch` | Never silently lost; consistent |
+| Close the tab or kill the app mid-operation | Leave for good while the request runs | Web: `stop` right after the submit. iOS, Android: `kill-app` right after | Released, within a stated time; no half-created record |
+| Back mid-operation | Go back during or right after the operation | Android: `back`. iOS: `swipe` from the left edge | Consistent; no blank or broken screen |
+| Rotate, theme, text size mid-form | Change the device under a half-filled form | `set-orientation`, `set-appearance`, `set-font-size`, `a11y` (iOS, Android) | Never silently lost; input kept |
+| Permission or notification mid-flow | Revoke a permission or deliver a push while the flow runs | `permissions`, `push` (iOS, Android) | Recoverable; the app explains what it needs |
+| Bad input | Whitespace only, 300+ characters, markup, emoji, quotes, a duplicate name | `type --target … --text "<input>"` | Rejected with a message, or stored and shown as text |
+| Cancel mid-run | Close the dialog, press Escape or Cancel while the request runs | `key Escape`, or `tap` Cancel | No half-created record; the UI says what happened |
+| Stale link | Open a deleted, never-existing or other account's record | `navigate --url <link>` | Contained: a clear not-found, never an empty page or someone else's data |
+
+Each CLI call is a round trip of about a second, so two separate `tap` calls are a slow re-click, never a double click; use `double-tap` for that.
+
+Two tabs aren't a probe the CLI can run on the web yet: a second tab that shares the first one's sign-in needs `window.open` from the page, and the cloud browser runs incognito until cognisim-monorepo#8744 deploys. Put two-tab staleness under "Not covered".
+
+## 4. Run the probes and read ground truth
+
+Run each probe as a few commands, then judge it from evidence, not from the screen alone:
+
+- **Judge from the server, not the screen.** The screen and the browser can both be wrong: a save the browser reports as aborted may have committed, and a second DELETE from a double click may show only in the request log while the screen looks fine. Every exactly-once and never-lost verdict quotes the server's records or `requests`, not a screenshot.
+- **Count by ids, not by time.** Read the server's state through the app's API, or its request log when you run the server. `revyl device requests --no-follow --json` shows that requests happened, with status and origin, but on the web it has no method and can reduce paths to `/:segment/:segment`, so it can't tell a create from a list refresh. Client and server clocks disagree, so match records and runs by their ids and the run's prefix, never by a time window.
+- **State settles in stages.** A status turns terminal, then a device is released, then a recording is attached. Poll the exact field you're judging, every few seconds up to a stated bound (30 s is a good default), before you call something a finding.
+- **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it.
+- **Guard every `instruction`.** An instruction step on the wrong screen improvises: on a sign-in page it will fill the form it finds. Before each one, `validation` that the expected screen is showing and skip the probe as inconclusive if it isn't, and end the instruction with "If <the element> is not on screen, do nothing."
+- **Screen checks** use `revyl device validation "<what must be visible>"`. A failed validation in /chaos is a finding to judge, not the end of the run: carry on with the next probe.
+- **Evidence:** `revyl device screenshot --out .verify/chaos/<run-id>/<NN>-<probe>.png` at each decisive moment; `record` on iOS and Android for timing bugs; `logs` and `perf` when the app misbehaves; `revyl device report --session-id <id> --json` afterwards for every step and its reasoning.
+
+Read every screenshot before you judge a probe. A described tap can land on a look-alike, and a probe whose screenshot doesn't show the state you expected is inconclusive until you know why.
+
+A run script keeps all this honest. Expect the harness to fail before the product does, so make it crash-proof: cleanup lives in an `EXIT` trap that tolerates its own errors, runs on `TERM` and `INT` too, and never depends on the probes finishing. Don't use `set -e`; a failed command is evidence to judge, not a reason to skip cleanup. Keep it in `.verify/chaos/<run-id>/`, not in the repository:
+
+```bash
+set -u
+RUN="chaos-$(date +%s)"; OUT=".verify/chaos/$RUN"; mkdir -p "$OUT"
+SID=""; WEB_APP_ID=""
+finish() {
+  [ -n "$SID" ] && revyl device stop --session-id "$SID" --wait --json --intent "chaos: stop the run's session on exit" > "$OUT/stop.json" 2>&1
+  # cancel every run id this script recorded, then delete every record named "$RUN-*" through the app's API
+  [ -n "$WEB_APP_ID" ] && revyl app delete "$WEB_APP_ID" --force --json --intent "chaos: delete the run's web app" > "$OUT/app-delete.json" 2>&1
+  true
+}
+trap finish EXIT
+trap 'exit 143' TERM INT
+
+WEB_APP_ID="$(revyl app create --name "$RUN-web" --platform web --json --intent "chaos: a web app for this run only" | jq -r '.id // .app_id')"
+
+revyl device start --platform web --app "$WEB_APP_ID" --url https://demo.playwright.dev/todomvc/ --open=false --timeout 300 --json --intent "chaos: start" > "$OUT/start.json"
+SID="$(jq -r .session_id "$OUT/start.json")"
+d() { revyl device "$@" --session-id "$SID" --json --intent "chaos: $1"; }
+
+d type --target "the What needs to be done? input" --text "$RUN baseline" > /dev/null
+d key ENTER > /dev/null
+d validation "The list shows one todo named $RUN baseline" > "$OUT/baseline.json"
+
+d type --target "the What needs to be done? input" --text "$RUN double" > /dev/null
+d key ENTER > /dev/null
+d key ENTER > /dev/null
+d validation "The list shows exactly one todo named $RUN double" > "$OUT/double-enter.json"
+d screenshot --out "$OUT/02-double-enter.png" > /dev/null
+
+d type --target "the What needs to be done? input" --text "$RUN reload" > /dev/null
+d key ENTER > /dev/null
+d navigate --url https://demo.playwright.dev/todomvc/ > /dev/null
+d validation "The list still shows a todo named $RUN reload" > "$OUT/reload.json"
+d screenshot --out "$OUT/03-after-reload.png" > /dev/null
+```
+
+Run it with `timeout -s TERM 20m bash .verify/chaos/run.sh`, so the run has a hard stop and the `EXIT` trap still stops the session. The session's `--timeout` (idle seconds) is the backstop if even that fails.
 
 ## 5. Judge every probe
 
-Mark each probe **ok** (every invariant held, with evidence), **finding** (an invariant broke: say which and quote the evidence), or **inconclusive** (the probe couldn't run as designed, or the harness may explain what you saw). Before you call something a finding, rule out the harness: remote clicks arrive tens to hundreds of milliseconds apart, the cloud browser's network emulation may queue requests instead of failing them, and focus events may not fire when the script switches tabs. Say which caveat applies.
+Mark each probe **ok** (every invariant held, with evidence), **finding** (an invariant broke: say which and quote the evidence), or **inconclusive** (the probe couldn't run as designed, or the harness may explain what you saw). Before you call something a finding, rule out the harness:
+
+- CLI calls arrive about a second apart, a described tap can hit a look-alike, and the state you judged may not have settled yet.
+- On a dev server, the framework's error overlay (Next.js, Vite) can cover the app and swallow clicks. A screenshot of a dev overlay is a harness artifact, not a finding; prefer a production build or a preview deployment.
+- A probe whose invariant depends on focus or visibility (refetch on focus, save on hide) is inconclusive unless `requests` shows the refetch or save.
+- The cloud browser has no emoji font: judge emoji from the server's stored value, not the screenshot.
 
 Rate each finding:
 
 | Severity | Means | Examples |
 | --- | --- | --- |
 | S1 critical | Data loss, a security or privacy leak, money moved twice, a user locked out | Another account's data shows; markup runs as script; a double charge |
-| S2 high | Duplicate or corrupted records, a silent failure, a state only a reload or support can fix | Two records from one click; "saved" but the server has nothing; a spinner that never ends |
-| S3 medium | The user loses work or is misled, but can recover | Input lost on an error; a stale screen that hides a newer change |
-| S4 low | Cosmetic or confusing, with no harm | A stale label until reload; an unbounded name breaking a toast |
+| S2 high | Duplicate or corrupted records, a silent failure, paid work that isn't released, a state only a reload or support can fix | Two records from one double click; a device still held after the app was killed; "saved" but the server has nothing |
+| S3 medium | The user loses work or is misled, but can recover | Input lost after a rotation; a stale screen that hides a newer change |
+| S4 low | Cosmetic or confusing, with no harm | A stale label until reload; an unbounded name breaking a notification |
 
-Reproduce every S1 and S2 finding once more, with that probe alone, before you report it, and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
+Reproduce every S1 and S2 finding once more, with that probe alone, in a fresh session, before you report it. That session may also redo probes whose first run was inconclusive because of the harness, and the report says so. Report it and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
 
 The verdict:
 
 - **FAIL:** any S1 or S2 finding.
 - **PASS:** the baseline passed, most probes ran, and no finding is above S3. Findings at S3 and S4 are listed, not hidden.
-- **INCONCLUSIVE:** the baseline couldn't run (sign-in, nothing reachable, a plan refusal, `STEP_FAILED`, `TIMEOUT`), or most probes were inconclusive.
+- **INCONCLUSIVE:** the baseline couldn't run (sign-in, nothing reachable, a session that wouldn't start twice, a plan refusal), or most probes were inconclusive.
 
 ## 6. Clean up, confirm the end, and report
 
-1. Confirm the cleanup deleted every prefixed record, and confirm the session ended: `npx @revyl/verify report <session-id>` prints its status without opening anything.
+1. Confirm the cleanup deleted every prefixed record and the run's web app, every run you started is terminal, and the session ended: `revyl device report --session-id <id> --json` reads it without opening anything.
 2. Report:
 
 ```markdown
@@ -200,15 +171,26 @@ The verdict:
 
 | # | Severity | Probe | What happened | Repro | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| F1 | S2 | Rapid repeat | Two workflows were created from one triple-click | Open Create, fill a name, click Create three times quickly | `04-rapid.png`, 2 POST /create, 2 rows |
+| F1 | S2 | Double click | Two workflows were created from one double click | Open Create, fill a name, double-click Create | `04-double-click.png`; 2 rows named chaos-…-dbl |
 
-Cleanup: <records created and deleted, or what is left and why>
+Cleanup: <records, runs and sessions created, and their end state>
 ```
 
-Attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`, which is gitignored; scripts stay out of commits unless the person asks.
+Attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`, which is gitignored.
+
+## What the CLI can't do yet
+
+List these under "Not covered" when a flow needs them; don't reach for another tool to fake them:
+
+- Offline, slow or flaky network on any platform.
+- A second browser tab that shares the first one's storage and sign-in (`window.open` from the page; the cloud browser runs incognito until cognisim-monorepo#8744 deploys), and focus or visibility changes between tabs.
+- Reload, forward and back on the web as commands of their own (navigate to the same URL stands in for reload; `back` is documented for Android, and on a web session it went back once and returned a 504 `execution_uncertain` once).
+- Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.
+- Blocking a request before it leaves (the tripwire can only notice it afterwards).
+- A double click on the web faster than `double-tap`, or three or more clicks in one burst.
 
 ## More
 
-- The `revyl-verify` skill has every SDK call, Python and Go, and every error code.
-- [Playwright for the clicks, Revyl for the judgment](https://docs.revyl.com/verify/guides/playwright-cdp) covers `cdp()`: one connection at a time, one browser context, a new tab becomes the session's active tab, `browser.close()` only disconnects.
+- `revyl device <command> --help` documents every command and flag.
 - /verify proves a change works; /chaos tries to break a flow. Run /verify first when both apply.
+- For an attack suite that must run unattended in CI, the Verify SDK (`@revyl/verify`) runs the same steps from a script.
