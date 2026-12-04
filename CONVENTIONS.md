@@ -52,7 +52,7 @@ Every skill ends with exactly one verdict and the session link:
 ```
 
 - Only a check decides the verdict, never a step that merely ran. A check is a `revyl device validation` (or `revyl computer validation`), or state read from the server. A run that only acted is never a PASS.
-- Read the check's fields, not its exit code alone. `revyl device validation`: `step_output.validation_result` `true` passes and `false` fails (quote `status_reason`, or `reasoning` when it's empty); a non-zero exit with no `validation_result` is inconclusive. `revyl computer validation`: `status` `passed`, `failed`, or `uncertain` (inconclusive).
+- Read the check's fields, not its exit code alone. `revyl device validation`: `step_output.validation_result` `true` passes and `false` fails (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` is inconclusive. `revyl computer validation`: `status` `passed`, `failed`, or `uncertain` (inconclusive).
 - FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
 - Never fabricate a pass. Rerun at most once, with one change: every step is billed.
 - A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
