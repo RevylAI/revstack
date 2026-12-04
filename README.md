@@ -26,4 +26,4 @@ The skills run `npx @revyl/verify`, so the project needs Node.js 22.18 or later 
 
 ## Contributing
 
-Add a skill as `skills/<name>/SKILL.md`, follow [CONVENTIONS.md](CONVENTIONS.md), and run `node scripts/check.mjs`.
+Add a skill as `skills/<name>/SKILL.md`, follow [CONVENTIONS.md](CONVENTIONS.md), and run `node scripts/check.mjs`. [CODEOWNERS](.github/CODEOWNERS) names who reviews each skill; the Verify team owns `/verify`.
