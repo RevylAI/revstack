@@ -1,6 +1,6 @@
 ---
 name: chaos
-description: Use on "/chaos", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / goes offline here". It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator, Android emulator or Mac through the Verify SDK: double and rapid actions, refresh and back mid-operation, two tabs, offline, bad input, cancel mid-run and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
+description: Use on "/chaos", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / goes offline here". It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator, Android emulator or Mac through the Verify SDK, with double and rapid actions, refresh and back mid-operation, two tabs, offline, bad input, cancel mid-run and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
 ---
 
 # /chaos
