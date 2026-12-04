@@ -20,9 +20,9 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 | A website or web app | A cloud browser |
 | A page or screen behind sign-in | The same platform, started signed in with a session profile |
 | A macOS app, a command-line tool or build that runs only on macOS, or a page that must be checked in Safari | A cloud Mac |
-| The Revyl CLI or another cross-platform command-line tool | This machine: build it at the commit under test and run it against a local stub backend (`REVYL_BACKEND_URL=http://127.0.0.1:<port>`), so nothing is billed. Use a cloud Mac only for macOS-only behavior |
+| A cross-platform command-line tool | This machine: build it here at the commit under test and run it against a local fake of the service it calls, so nothing is billed. Use a cloud Mac only for macOS-only behavior |
 
-3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (web, backend, workers, Mac hosts), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL.
+3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (web, backend, workers, Mac hosts), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
 4. Write 1 to 4 checks before you start. Each one names where to start, what to do and the visible result that counts as a pass, and becomes one `revyl device validation`. Check what the change is meant to do for a user, not what the code says.
 
 ## 2. Set up
@@ -65,7 +65,7 @@ A web session needs a Revyl web app (`--app <web app id>`). Create one once with
 | iOS, Android | `revyl device start --platform ios --app-id <app id>` (newest build on the branch), or `--build-version-id <id>`; `--platform android` likewise |
 | Signed in | Add `--session-profile <name>` from the project's `.revyl/config.yaml`, or `--cookies-file <storage state>` on web |
 | Safari | Start a Mac with `revyl computer create --os macos --inference --wait --timeout 30m --json` (its id is `computer_session_id`), then `revyl device start --platform web --app <web app id> --browser safari --computer <computer_session_id> --url https://…` |
-| Cloud Mac | `revyl computer create --os macos --inference --wait --timeout 30m --json` (its id is `computer_session_id`; `validation` and `wait` run on the computer's own model, and without `--inference` they're refused with `step_engine_unavailable`); drive it with `revyl computer exec`, `click`, `type`, `key`, `validation`; end it with `revyl computer stop <computer_session_id>` |
+| Cloud Mac | `revyl computer create --os macos --inference --wait --timeout 30m --json` (its id is `computer_session_id`; `validation` and `extract` run on the computer's own model, and without `--inference` they're refused with `step_engine_unavailable`; `instruction` falls back to hosted); drive it with `revyl computer exec`, `click`, `type`, `key`, `validation`; end it with `revyl computer stop <computer_session_id>` |
 
 - Reach the changed screen with exact actions (`tap --target`, `type --target … --text`, `key`, `scroll`, `navigate --url`) or `revyl device instruction "<one step>"` when you can only describe it, then run one `validation` per check, right after the steps it needs.
 - Read each step's result before the check that depends on it. A step that exits non-zero (such as `target_not_found`: a search box that already holds text no longer matches "the Search input") did nothing, so the check after it would judge the wrong screen: fix the step instead of running the check.
@@ -82,7 +82,7 @@ Read each check's JSON. `revyl device validation` prints `{success, step_output:
 
 - **Pass:** `step_output.validation_result` is `true` for every check you ran, and at least one ran. A session that only acts or takes screenshots is never a pass. For a command-line change, an exact assertion on the command's output, exit code or captured request counts as a check.
 - **Fail:** a check about the change has `validation_result` `false`. Quote `status_reason`; when it's empty, quote `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`.
-- **Inconclusive:** a check exited non-zero with no `validation_result` (such as `step_failed` or `validation_result_missing`), or anything else stopped the run before its checks answered: an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
+- **Inconclusive:** a check exited non-zero with no `validation_result` (such as `step_failed` or `validation_result_missing`), or anything else stopped the run before its checks answered: the environment doesn't run the change yet (such as `screen_ax_unsupported`), an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
 
 On a cloud Mac, `revyl computer validation` prints `status` instead: `passed` is a pass, `failed` a fail (quote `status_reason`), and `uncertain` is inconclusive. Its reasons can be a bare score, so pair a passing check with one false control statement, and read the screenshot yourself.
 
