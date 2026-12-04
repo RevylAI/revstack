@@ -33,6 +33,7 @@ for (const name of skills) {
   const description = field('description') ?? '';
   if (description.length < 40) errors.push(`${file}: description must say when to use the skill`);
   if (description.length > 1024) errors.push(`${file}: description is over 1024 characters`);
+  if (!/^["']/.test(description) && /: | #/.test(description)) errors.push(`${file}: description has ": " or " #", which ends a plain YAML value; quote it or reword (Cursor drops the skill)`);
   if (/\b(sk|ghp|gho|rvl)_[A-Za-z0-9]{16,}/.test(text)) errors.push(`${file}: looks like it contains a credential`);
 }
 
