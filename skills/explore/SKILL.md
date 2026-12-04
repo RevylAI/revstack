@@ -12,7 +12,7 @@ Let Revyl's explorers loose on one build for a bounded time and come back with a
 ## What invoking /explore authorizes, and what it never does
 
 - **One exploration, bounded.** Invoking /explore is the go-ahead for one exploration with **one explorer** (one device session) for at most **10 minutes** of exploring (`--max-duration 10m`), and one short device session to confirm a crash. More explorers or more time need the person's word: each explorer is a billed session, and the CLI's defaults (3 explorers, 30 minutes) are too big for an unasked run.
-- **It stops on time.** The run starts with `--no-wait`, so you hold its `run_id` from the first second; you poll it, and cancel it with `revyl explore cancel <run-id>` if it outlives its bound by 5 minutes or the script dies.
+- **It stops on time.** The run starts with `--no-wait`, so you hold its `run_id` from the first second; you poll it, and cancel it with `revyl explore cancel <run-id>` if it outlives its bound by 5 minutes or the script dies. Without `--no-wait` the CLI prints the `run_id` only at the end, and its own `--timeout` only stops waiting: the exploration keeps running (a Ctrl-C or TERM to the waiting CLI does cancel it).
 - **The explorer acts like a user.** It taps, types and navigates, so tell it what's off limits in `--instructions`: never place an order, pay, send a message or email, invite anyone, or delete data. Explore builds pointed at a preview, dev or staging backend, never one that writes to production.
 - **Signed-in areas need a way in.** Pass sign-in guidance with `--auth-instructions` and credentials only as stored launch variables (`--launch-var <key>`); never put a password in instructions, `--intent` or the report. Without them, the signed-in part of the app goes under Not covered.
 - **Never fabricate a finding or a pass.** A crash, dead end or suspicious state is reported only with its evidence: the explorer's step and its reason, and a screenshot you have read.
@@ -34,6 +34,7 @@ revyl explore run <app-id> --build-id <build_id> --explorers 1 --max-duration 10
   --strategy balanced --no-wait --json --intent "$INTENT" \
   --instructions "Map every screen you can reach. Never place an order, pay, send a message or email, invite anyone, or delete data; stop at those steps and note them." \
   > "$OUT/run.json"
+RUN_ID=$(jq -r '.run_id' "$OUT/run.json")
 ```
 
 `run.json` has `run_id`, `build_id`, `branch_name`, `execution_status`, `atlas_status`, `report_url`, `explorers_launched` and `explorer_sessions[]` (`device_session_id`, `session_status`, `report_url`). Check `explorers_launched`: a free first exploration or a short concurrency budget can change it, and the CLI warns on stderr when it does.
@@ -59,8 +60,8 @@ done
 For each `explorer_sessions[].device_session_id` (`SID`):
 
 - `revyl run summary <SID> --id-kind session --json`: `total_steps`, `failed_steps`, `failed_step_index`, and `steps[]` with `index`, `step_type`, `description`, `status`, `status_reason`. This is the explorer's own account of what it tried and where it failed.
-- `revyl device report --session-id <SID> --json --no-actions`: `report_id` per step (`steps[].report_id`), `tldr.key_moments[]` (`description`, `importance` such as `error` or `retry`) and `tldr.insights[]`, plus `video_timestamp_start` and `video_timestamp_end` per step, which point into the session video at the moment of a failure. Save it stripped of `*_url` fields.
-- The map of this run only: `revyl device history --source explore --app <app-id> --status all --json --limit 5` gives each explorer session's `report_id`; then
+- `revyl device report --session-id <SID> --json --no-actions`: the session's report id on every step (`steps[0].report_id`), `tldr.key_moments[]` (`description`, `importance` such as `error` or `retry`) and `tldr.insights[]`, plus `video_timestamp_start` and `video_timestamp_end` per step, which point into the session video at the moment of a failure. Save it stripped of `*_url` fields.
+- The map of this run only, from that `report_id`:
   `revyl atlas graph --app <app-id> --report-id <report_id> --flows --screenshot-dir "$OUT/screens" --json` returns `nodes[]` (`id`, `name`, `screen_kind`, `product_area`, `landmarks.entry|hub|terminal|transient`, `observations`, `local_screenshot_path`), `edges[]` (`source.name`, `target.name`, `action_label`, `observations`) and `flows[]` (`label`, `path_label`, `depth`, `support`). Strip `screenshot_url` before saving it.
 
 Strip signed links as you save, with jq 1.6 or later:
@@ -88,14 +89,14 @@ Rule out the harness before you call anything a finding: an explorer can misread
 **Confirm a crash once.** Start one short session on the same build (`revyl device start --platform <p> --app-id <app-id> --build-version-id <build_id> --timeout 300 --no-open --json`), repeat the step that crashed with `revyl device instruction "<the step>" --session-id <id> --json`, take `revyl device screenshot --session-id <id> --out "$OUT/confirm-crash.png" --json`, check with `revyl device validation "<the app is still open on the expected screen>" --session-id <id> --json`, and stop it with `revyl device stop --session-id <id> --wait --json` in a trap, so it stops even when a step fails. Say "reproduced 2 of 2" or "1 of 2".
 
 - A step that fails exits non-zero and prints `Error: <reason>` on stderr. Keep stderr out of the JSON file (`> step.json 2> step.err`) and don't run the script with `set -e`.
-- The instruction's JSON has `success` and `step_output.status` (`failed` when it couldn't finish) with the reason in `step_output.status_reason`, which names a crash when the agent saw one ("crashed with 'app keeps stopping'"). A validation that comes out false has `success: false`, `step_output.status: "success"` and `step_output.validation_result: false`.
+- The instruction's JSON has `success` and `step_output.status` (`failed` when it couldn't finish) with the reason in `step_output.status_reason`, which names a crash when the agent saw one ("crashed with 'app keeps stopping'"). A validation that comes out false has `success: false`, `step_output.status: "success"`, `step_output.validation_result: false` and its reason in `step_output.reasoning`.
 - The confirmation screenshot is usually the better evidence: it catches the system's crash dialog, while the Atlas keeps only the screen the app fell back to.
 
 The verdict:
 
 - **FAIL:** a crash, or a dead end on a primary flow (one a user needs to finish a task), reproduced or seen twice in the run.
 - **PASS:** the exploration completed, mapped more than the entry screen, and found nothing above a suspicious state that a user can recover from.
-- **INCONCLUSIVE:** the exploration failed or was cancelled before mapping more than a screen or two, the explorer was stuck at sign-in or setup (a `blocked_setup` outcome), or atlas processing failed.
+- **INCONCLUSIVE:** the exploration failed or was cancelled before mapping more than a screen or two, the explorer spent the run stuck at sign-in or setup, or atlas processing failed.
 
 ## 5. Confirm the end and report
 
