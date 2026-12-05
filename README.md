@@ -26,4 +26,4 @@ The skills run the `revyl` CLI, so install it (`curl -fsSL https://revyl.com/ins
 
 ## Contributing
 
-Add a skill as `skills/<name>/SKILL.md`, follow [CONVENTIONS.md](CONVENTIONS.md), and run `node scripts/check.mjs`.
+Add a skill as `skills/<name>/SKILL.md`, follow [CONVENTIONS.md](CONVENTIONS.md), and run `node scripts/check.mjs`. [CODEOWNERS](.github/CODEOWNERS) names who reviews each skill; the Verify team owns `/verify`.
