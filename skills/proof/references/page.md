@@ -2,7 +2,7 @@
 
 ## The page
 
-One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images and clips as data URIs, no scripts, fonts or trackers. It must read well printed and on a phone. Sections, in order:
+One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images and clips as data URIs, the Revyl mark as inline SVG, no scripts, fonts or trackers. It must read well printed, on a phone, and in light and dark mode. Sections, in order:
 
 1. **Header:** the overall verdict badge (PASS green, FAIL red, INCONCLUSIVE amber), the verdict sentence, and a stats row: each skill's verdict, findings by severity, sessions, and device-minutes used against the budget.
 2. **The change:** `<base>..<head>` or the pull request and its title.
@@ -15,6 +15,7 @@ One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images 
 6. **Not covered:** one combined list across skills, each item with what, which skill, and why: skills not planned or not run, checks without evidence, probes that didn't run.
 7. **Evidence index:** each `E<n>` with its kind, skill, session, step id and the command it came from.
 8. **Sessions:** session ids and `report_url`s (signed-in Revyl members only), per skill, when they ran, and whether each was new or reused.
+9. **Footer:** the small Revyl mark and "Proof by Revyl", linking to `https://revyl.ai`, muted and below everything else, exactly as in the skeleton. It never sits beside the verdict or the evidence, and it carries no tracking: a plain link, no query string.
 
 Every sentence in sections 1 to 5 that states a fact cites at least one `E<n>`. A fact with no evidence moves to Not covered.
 
@@ -23,6 +24,7 @@ Every sentence in sections 1 to 5 that states a fact cites at least one `E<n>`. 
 ```html
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="revstack /proof (Revyl)"><meta name="color-scheme" content="light dark">
 <title>Proof: <verdict> - <change></title>
 <style>
   body { font: 15px/1.5 system-ui, sans-serif; color: #1a1a1a; max-width: 980px; margin: 0 auto; padding: 24px; }
@@ -34,6 +36,14 @@ Every sentence in sections 1 to 5 that states a fact cites at least one `E<n>`. 
   figcaption, .meta { color: #666; font-size: 13px; }
   table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left; vertical-align: top; }
   code { font-size: 13px; }
+  .revyl { margin: 48px 0 8px; padding-top: 12px; border-top: 1px solid #eee; font-size: 12px; opacity: .6; }
+  .revyl a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .revyl a:hover { opacity: 1; text-decoration: underline; } .revyl svg { width: 14px; height: 14px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121212; color: #e4e4e4; } a { color: #9db8ff; }
+    .card, figure img, video { border-color: #333; } td, th, .revyl { border-color: #2a2a2a; }
+    figcaption, .meta { color: #9a9a9a; }
+  }
 </style></head>
 <body>
 <header>
@@ -54,6 +64,7 @@ Every sentence in sections 1 to 5 that states a fact cites at least one `E<n>`. 
 <section><h2>Not covered</h2><ul><li><what> - <why></li></ul></section>
 <section><h2>Evidence</h2><table>…</table></section>
 <section><h2>Sessions</h2><p><code><session id></code> · <a href="<report_url>">session report</a> (Revyl sign-in)</p></section>
+<footer class="revyl"><a href="https://revyl.ai"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#252041"/><g fill="#DDD7FF"><path d="M219 117 80 256l139 139 37-37-102-102 102-102z"/><path d="m293 117 139 139-139 139-37-37 102-102-102-102z"/><path d="m256 191 65 65-65 65-65-65z"/></g></svg>Proof by Revyl</a></footer>
 </body></html>
 ```
 
@@ -71,6 +82,8 @@ import sys; p, k, v = sys.argv[1:]; s = open(p).read(); open(p, "w").write(s.rep
 PY
 done
 ```
+
+The mark is Revyl's own logo (`revyl-mark.svg`), inlined so the page makes no request; keep its paths and colors as they are. The summary carries no branding.
 
 A page over about 8 MB is too big to share easily: scale the screenshots to 1280 pixels wide (`ffmpeg -vf scale=1280:-2`), and shorten the clip before you drop any evidence.
 
