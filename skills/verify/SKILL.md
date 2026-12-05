@@ -113,4 +113,4 @@ Change one thing and run the failed check once more, at most. Every step runs Re
 
 ## More
 
-`revyl device <command> --help` documents every command and flag. For a check that must run unattended in CI, the Verify SDK (`@revyl/verify`) runs the same steps from a script.
+`revyl device <command> --help` documents every command and flag. For a check that must run unattended in CI, run the same `revyl` commands in a CI step, or save it as a Revyl test and run it with `revyl test run` or `revyl workflow run`.
