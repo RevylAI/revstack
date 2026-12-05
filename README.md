@@ -38,68 +38,74 @@ Attacks one user flow the way an impatient, distracted user would and reports wh
 
 ### repro
 
-Reproduces a bug report on a Revyl session and returns REPRODUCED, NOT REPRODUCED or INCONCLUSIVE with the minimal steps, a recording, and the logs and requests from around the failure. *(In review: [#3](https://github.com/RevylAI/revstack/pull/3).)*
+Reproduces a bug report on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac, tries at most 3 one-change variations, and returns REPRODUCED, NOT REPRODUCED or INCONCLUSIVE with the minimal steps, how often they trigger the bug, a recording, and the logs and requests from around the failure.
 
 **Use when:**
 - An issue, a Slack message or a failed Revyl run describes a bug you need to see
 - You need the minimal steps and evidence before fixing something
+- You want to know whether a reported bug still happens on the latest build
 
 **Topics covered:**
-- Turning a report into a checkable claim and filling gaps from run summaries and logs
-- Matching the reporter's build, device, OS and sign-in
-- Recording evidence and trying at most 3 one-change variations
+- Reading a report into a checkable claim, and pulling evidence from failed runs, sessions and issues
+- Confirming the environment runs the code the report is about
+- Recordings, logs, requests and screenshots per platform
+- What each of the 3 variations changes, and a crash-proof run script
 
 ### pin
 
-Turns a passing /verify, or a flow described in words, into a new saved Revyl test, proves it green once, and on request adds it to a workflow and hands back the CI step. *(In review: [#4](https://github.com/RevylAI/revstack/pull/4).)*
+Turns a passing /verify, or a flow described in words, into a new saved Revyl test from YAML, runs it once to prove it is green, and on request adds it to a Revyl workflow and hands back the GitHub Actions job. It never overwrites an existing test, and ends with PINNED, NOT PINNED or INCONCLUSIVE, the test id and the green run's link.
 
 **Use when:**
 - A flow you just verified should be checked on every pull request
 - You want a saved test without ever overwriting an existing one
 
 **Topics covered:**
-- Checking the name is free and confirming the test is new
-- Proving green from the run summary and video frames
-- Adding the test to a workflow and the GitHub Actions hook
+- Writing and dry-running the test YAML
+- Checking the name is free, creating the test and confirming it is new
+- Proving green by reading a frame per check, and what to do with a red run
+- Adding the test to a workflow and the GitHub Actions job
 
 ### matrix
 
-Runs one iOS or Android flow across a bounded matrix of devices, OS versions, appearance, text size, orientation and accessibility settings, and returns a grid of per-cell verdicts and screenshots. *(In review: [#5](https://github.com/RevylAI/revstack/pull/5).)*
+Runs one iOS or Android flow across up to 8 cells around one baseline (device and OS pairs, appearance, text size, orientation, accessibility, locale), checks layout and readability in each against the baseline, and returns one verdict and a grid of per-cell results with screenshots.
 
 **Use when:**
 - A layout or flow must hold on several devices or OS versions
 - You want to check dark mode, large text or landscape before release
 
 **Topics covered:**
-- Choosing exact device and OS pairs and settings at start
-- Replaying the flow per cell with layout and readability checks
-- One verdict across the grid
+- Every axis, its values and its `revyl device start` flag
+- Planning cells that change one axis from the baseline, then a dry run and a smoke session
+- The script that runs one cell, and judging every cell
+- The verdict block and the per-cell grid
 
 ### perf
 
-Compares a build's launch, CPU, memory, FPS and network with a baseline build on one exact device, and fails only on regressions that cross both a relative and an absolute floor and reproduce. *(In review: [#6](https://github.com/RevylAI/revstack/pull/6).)*
+Compares a build's relaunch time, CPU, memory, FPS and network calls with a baseline build on the same exact device, and fails only on a regression that crosses both a relative and an absolute floor and reproduces on a rerun. It ends with one verdict and a table of numbers with deltas.
 
 **Use when:**
 - You suspect a build got slower or heavier
 - A release needs a performance check against the previous build
 
 **Topics covered:**
-- Timing relaunches against a control
-- Streaming and reading finalized performance data
-- Thresholds, reproduction and the verdict
+- Pinning the candidate, the baseline, the device and the flow
+- Every metric, its source and its default threshold
+- The script that measures one build and stops its session
+- Comparing, judging regressions, and the comparison table
 
 ### explore
 
-Maps an app with one bounded Revyl exploration, reads the result from the Atlas, and reports screens, flows, crashes, dead ends and unreachable screens with screenshots. *(In review: [#7](https://github.com/RevylAI/revstack/pull/7).)*
+Maps an app build with one bounded Revyl exploration, reads the screens, transitions and flows it found from the Atlas, and sorts them into crashes, dead ends, unreachable screens and suspicious states, each with a screenshot. It confirms a crash once in a short session and ends with one verdict.
 
 **Use when:**
 - You want a map of an app you don't know yet
 - You want crashes and dead ends found without writing tests
 
 **Topics covered:**
-- Starting, polling and bounding one exploration run
-- Reading the run's map and classifying what it found
-- Confirming a crash once in a short session
+- Starting, polling and cancelling one bounded exploration
+- Reading what the explorer found, with signed links stripped
+- Telling a crash, a dead end, an unreachable screen and a suspicious state apart, and confirming a crash
+- The verdict block and the findings table
 
 ## Installation
 
