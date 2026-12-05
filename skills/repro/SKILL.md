@@ -46,8 +46,8 @@ With no reachable target, no build, or no way to sign in, stop: INCONCLUSIVE, an
 
 ## 3. Dry-run, smoke-test, then start one bounded session
 
-- **Dry-run for free first.** Walk the steps once in a local browser against the same target (headless Chrome, or `playwright-cli` where it's installed), touching only the run's own data. It finds wrong targets and sign-in problems before they cost a session. Don't dry-run with the CLI: a value it accepts locally can still provision a billed session before the worker refuses it, so treat any dry-run `start` as billed.
-- **Smoke-test new command shapes.** Before the first real attempt, spend one 2-minute session on any command the plan uses that you haven't run before (a `key` value, a long `wait`, `record` on this platform), then stop it.
+- **Dry-run for free first.** Check every command and flag the plan uses against `revyl device <command> --help`, and the platform, device and OS against `revyl device targets --json`. Don't dry-run with `revyl device start`: a value it accepts locally can still provision a billed session before the worker refuses it, so treat any dry-run `start` as billed.
+- **Smoke-test on the CLI.** Before the first real attempt, spend one 2-minute session (`--timeout 120`, under `timeout -s TERM 2m`) on any command the plan uses that you haven't run before (a `key` value, a long `wait`, `record` on this platform), touching only the run's own data, then stop it. It finds wrong targets and sign-in problems before they cost a full attempt.
 - **Start the real one** under an outer limit with an `EXIT` trap, so it stops on every exit. [references/run-script.md](references/run-script.md) is a script you can adapt:
 
 ```bash

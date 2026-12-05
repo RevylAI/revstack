@@ -8,7 +8,7 @@ Every revstack skill follows these rules, so a person who has used one already k
 - Pass `--json` on every call and read the JSON back (on a non-zero exit, `device` and `app` commands may print the reason only on stderr; `computer` commands print `{error, error_code}` JSON), and pass `--intent "<what this step is for>"` so every command records what the agent meant.
 - Pass `--session-id <id>` on every call after `start`, `stop` included: without it, a command acts on whichever session the directory last started.
 - Skills describe only what the released CLI ships. Every example runs as written, and `revyl <command> --help` is the reference.
-- When a skill needs something the CLI can't do, the skill says so under "Not covered" and the gap goes to the CLI as a request. A skill never fakes it with another tool. The Verify SDK (`@revyl/verify`) is for scripts that must run unattended in CI, not the runtime of a skill.
+- When a skill needs something the CLI can't do, the skill says so under "Not covered" and the gap goes to the CLI as a request. A skill never fakes it with another tool. A check that must run unattended in CI uses the CLI too: the same `revyl` commands in a CI step, or a saved Revyl test run with `revyl test run` or `revyl workflow run`.
 
 ## 2. Picking the environment
 
