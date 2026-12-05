@@ -1,6 +1,6 @@
 # revstack
 
-Revyl's slash skills for AI coding agents: each one turns a question about your product into a run on real Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link.
+Revyl's slash skills for AI coding agents: each one turns a question about your product into a run on Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link.
 
 Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with the [`revyl` CLI](https://github.com/RevylAI/revyl-cli).
 
@@ -12,7 +12,7 @@ Proves the current change works the way a user would see it, on one bounded Revy
 
 **Use when:**
 - You want to check a change end to end before or after merging
-- A pull request needs proof that it works on a real browser, simulator, emulator or Mac
+- A pull request needs proof that it works in a cloud browser, simulator, emulator or Mac
 - You need a verdict backed by checks, not by a session that merely ran
 
 **Topics covered:**

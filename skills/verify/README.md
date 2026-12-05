@@ -9,6 +9,6 @@ Proves the current change works the way a user would see it. The agent reads the
 ## When to use
 
 - "/verify"
-- "Verify my change on a real browser"
+- "Verify my change in a cloud browser"
 - "Prove this PR works end to end"
 - "Check that the new search page works on Android"
