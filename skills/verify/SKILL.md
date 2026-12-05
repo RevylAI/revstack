@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use on "/verify", "verify my change", "check that this works end to end" or "prove the PR works". It verifies the current change in this repository on Revyl. You read the diff to see what changed (an iOS or Android app, a website, a signed-in flow, or an app or tool that runs on a Mac), pick the platform, drive one Revyl session step by step with the revyl CLI, and end with one verdict, pass, fail or inconclusive, with the session link and what was checked.
+description: Use on "/verify", "verify my change", "check that this works end to end" or "prove the PR works". It verifies the current change in this repository on Revyl, or a URL or app the user names. You read the diff to see what changed (an iOS or Android app, a website, a signed-in flow, or an app or tool that runs on a Mac), pick the platform, drive one Revyl session step by step with the revyl CLI, and end with one verdict, pass, fail or inconclusive, with the session link and what was checked.
 ---
 
 # /verify
@@ -10,6 +10,8 @@ Prove the current change works the way a user would see it, on a Revyl cloud bro
 Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start.
 
 ## 1. Work out what changed
+
+**Only a URL or an app, no change.** When the user names a URL or an app to check and there is no change behind it (no diff, or a diff unrelated to what they asked), skip items 1 to 3 of this list: there's no diff to read, platform to map from it or merge to confirm. Sections 2 to 6 still apply. Pick the platform from the target: an `https://` URL is a cloud browser, or a cloud Mac with Safari if they ask for Safari; a Revyl app runs on its own platform (`revyl app list --json` shows it; for one name on both, pick iOS unless they say Android); a macOS app or tool is a cloud Mac. Then write the checks as item 4 of this list says, from what the user asked, and when they asked only to verify the target, check that it opens and its main screen shows what it's for. When the target is production, or you can't tell, it's view-only: the checks only navigate, read, search and filter, and never create, run, start, stop, delete, invite, pay or save. In the report, name the target in place of the change.
 
 1. Read the change: `git status`, `git diff`, and on a branch `git diff $(git merge-base HEAD origin/main)`, or the pull request the user named. Read its description for a repro.
 2. Pick the platform from what the diff touches:
@@ -35,7 +37,7 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 
 Revyl runs in the cloud. A browser session can't open `localhost` (`--url` refuses it) or a private network.
 
-- **Web:** the change must be deployed at a public `https://` URL, such as a preview deployment. If there is none, ask the user for one; without it the verdict is inconclusive.
+- **Web:** the change must be deployed at a public `https://` URL, such as a preview deployment. If there is none, ask the user for one; without it the verdict is inconclusive. The cloud browser gives the first page 20 seconds: a development server that builds a page on its first request can miss that, and `revyl device start` then fails with `Couldn't open <host>: the site didn't respond within 20 seconds`. Right before you start, request each page the check visits (`curl -sS -o /dev/null -w "%{time_total}\n" --max-time 120 <url>`) at most 3 times, until it answers in well under 20 seconds; if it still doesn't, the result is INCONCLUSIVE with that reason.
 - **iOS, Android:** upload a build of the change with `revyl build upload` and start the session on its build version id, or use the app's newest build on the branch. A dev server on this machine can reach the simulator or emulator with `revyl device tunnel <port>`.
 - **Cloud Mac:** cloud Macs come with paid Revyl plans. Get the code onto the Mac with `revyl computer exec`, such as cloning a public repository, then build and run it there. `revyl computer tunnel` routes a Mac's localhost ports to this machine.
 
@@ -69,6 +71,7 @@ A web session needs a Revyl web app (`--app <web app id>`). Create one once with
 
 - Reach the changed screen with exact actions (`tap --target`, `type --target … --text`, `key`, `scroll`, `navigate --url`) or `revyl device instruction "<one step>"` when you can only describe it, then run one `validation` per check, right after the steps it needs.
 - Read each step's result before the check that depends on it. A step that exits non-zero (such as `target_not_found`: a search box that already holds text no longer matches "the Search input") did nothing, so the check after it would judge the wrong screen: fix the step instead of running the check.
+- On a cloud Mac, Command is `cmd` (`revyl computer key <id> --key cmd+,`; `--mods` on `click` and `scroll` takes `shift`, `ctrl`, `alt` and `cmd`). `type` types into whatever has focus, so `click --target` the field first; to replace its text, press `key --key cmd+a` before you type. `move` puts the pointer on a point without clicking, for a tooltip or a hover-only control.
 - On Android, `navigate` to a web URL opens Chrome's first-run screens. Tap past them (Use without an account, then No thanks) before the check.
 - Write each step as one sentence about what is visible. Never put passwords, keys or customer data in step text: it is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`.
 - Screenshots go to `.verify/`, which you can gitignore. CLI output can print the page's host, so keep a private preview host out of anything you publish.
@@ -105,6 +108,7 @@ Report it like this:
 | A failed validation | Read the reasoning and look at the screenshot. If it shows the app doing the right thing for the steps that ran, the check is wrong: fix the check. Otherwise the change is: say so. |
 | A step that ended uncertain (such as `typed_text_unverified` or `click_unconfirmed`) | It may have worked: take a screenshot and check with a validation before redoing it; never count it as passed or failed |
 | An instruction or tap Revyl couldn't carry out | Make the step more specific or split it, or tap by coordinates read off the last screenshot. If what it needs may be missing, check for that with a validation. |
+| A web start that says the site didn't respond within 20 seconds | Setup, not a verdict on the change: request the page at most 3 times as §3 says, then start once more; if it still fails, INCONCLUSIVE with that reason |
 | The session didn't start or ended under you | Start it once more. If it fails again, the run is inconclusive; `revyl device doctor` names the cause. |
 | Not signed in | Ask the user to run `revyl auth login` or set `REVYL_API_KEY`. |
 | A plan or upgrade refusal | Tell the user; don't retry. |
