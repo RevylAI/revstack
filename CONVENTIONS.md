@@ -2,40 +2,43 @@
 
 Every revstack skill follows these rules, so a person who has used one already knows how the next one behaves. A skill states only what it adds on top. When a skill and this file disagree, fix one of them in the same pull request.
 
-## 1. One runtime: Verify
+## 1. One runtime: the Revyl CLI
 
-- Skills drive Revyl only through the Verify SDK: `@revyl/verify` (TypeScript, the default), `revyl-verify` (Python) or `github.com/RevylAI/verify/go`. No skill calls the Revyl API, the `revyl` CLI or an MCP server to start, drive or stop a session.
-- A skill may use what the SDK itself documents next to it, such as `playwright-core` attached through `session.cdp()`.
-- Skills describe only what the SDK version on npm `latest` ships. Every example runs as written against that version.
-- When a skill needs something the SDK doesn't have, the skill works around it in its script and the gap goes to Verify as an SDK request. A skill never grows its own session layer.
+- Skills drive Revyl with the `revyl` CLI, one command per step: `revyl device` for browsers, iOS simulators and Android emulators, `revyl computer` for Macs. No skill writes its own session layer or calls the Revyl API to start, drive or stop a session.
+- Pass `--json` on every call and read the JSON back (on a non-zero exit, `device` and `app` commands may print the reason only on stderr; `computer` commands print `{error, error_code}` JSON), and pass `--intent "<what this step is for>"` so every command records what the agent meant.
+- Pass `--session-id <id>` on every call after `start`, `stop` included: without it, a command acts on whichever session the directory last started.
+- Skills describe only what the released CLI ships. Every example runs as written, and `revyl <command> --help` is the reference.
+- When a skill needs something the CLI can't do, the skill says so under "Not covered" and the gap goes to the CLI as a request. A skill never fakes it with another tool. The Verify SDK (`@revyl/verify`) is for scripts that must run unattended in CI, not the runtime of a skill.
 
 ## 2. Picking the environment
 
-Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id.
+Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
 
 | The change or flow is | Target | Writes |
 | --- | --- | --- |
-| Unmerged | A preview deployment of the branch (a public `https://` URL), or a build of the branch uploaded to Revyl | Allowed on test data the person's ask covers |
+| Unmerged | A preview deployment of the branch (a public `https://` URL), or a build of the branch uploaded with `revyl build upload` | Allowed on test data the person's ask covers |
 | Merged to a staging or dev environment | That environment, confirming it holds the commit | Allowed on test data the person's ask covers |
 | Released to production | Production, **view-only**: navigate, read, search and filter. Never create, run, start, stop, delete, invite, pay or save | None |
 
-- Revyl's cloud browsers and devices can't reach `localhost` or a private network. With no reachable URL or build, the result is INCONCLUSIVE; ask for one.
+- Revyl's cloud browsers can't reach `localhost` or a private network (`--url` refuses `localhost`). On iOS and Android, `revyl device tunnel <port>` reaches a server on this machine; on the web it doesn't. With no reachable URL or build, the result is INCONCLUSIVE; ask for one.
 - Every record a skill creates carries the run's prefix (`<skill>-<run-id>-`), and the skill deletes what it created before it reports.
 
-## 3. Sessions and snapshots are implicit
+## 3. Sessions are the skill's job
 
 The person never names a machine, a snapshot or a session. The skill decides:
 
-- **Start signed in** with the project's session profile, `open(target, { profile })` from `.revyl/config.yaml`. Never type a password or put one in step text. With no profile, check only signed-out pages, or ask the person to add one.
-- **Keep a Mac warm** only when a check needs a Mac and the plan allows it: `openPersistent('revstack-<repo>-<skill>')`. A `NOT_AVAILABLE_ON_PLATFORM` answer means a cold `open({ platform: 'mac' })` instead. Never save a snapshot of a signed-in machine unless the person asked.
-- **Fresh when state is the question:** sign-in, sign-out, cookies, onboarding and first runs always get a fresh session, never a kept one.
-- **Bounded:** one session at a time unless the skill says otherwise and the person's ask covers it. Every target sets a timeout (`idleTimeoutSeconds` for browsers and devices, `timeoutMs` for Macs), the script runs under an outer time limit (`timeout 20m node …`), and every session closes in `finally`.
-- **Confirm the end:** after the run, `npx @revyl/verify report <session-id>` shows the session finished. A session still running is reported, never left silently.
+- **Start signed in** with the project's session profile (`--session-profile <name>` from `.revyl/config.yaml`), or `--cookies-file` on the web. Never type a password into a step or put one in a URL; `type --text-env <VARIABLE NAME>` types a secret without printing it. With no way to sign in, check only signed-out pages, or ask the person for one.
+- **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id`); `start` fails without one. A skill that opens a private or preview origin creates a web app with the run's prefix and deletes it when it ends (`revyl app delete <id> --force --json`; without `--force` it asks for confirmation even with `--json`), so the host doesn't stay behind in the organization.
+- **Fresh when state is the question:** sign-in, sign-out, cookies, onboarding and first runs always get a fresh session.
+- **Cloud Macs that run checks** start with `revyl computer create --os macos --inference --wait --json`; without `--inference`, `validation` and `extract` are refused with `step_engine_unavailable` (`instruction` falls back to hosted). The id is `computer_session_id`.
+- **Dry runs can bill:** a value the CLI accepts locally can still provision a session before the worker refuses it, so treat any dry-run `start` as billed.
+- **Bounded:** one session at a time unless the skill says otherwise and the person's ask covers it. Every `start` sets `--timeout` (idle seconds), anything scripted runs under an outer limit (`timeout -s TERM 20m bash run.sh`), and the session is stopped in an `EXIT` trap, including after a failure.
+- **Confirm the end:** `revyl device report --session-id <id> --json` shows the session finished (`session_status` `completed` or `failed`) without opening anything; that also settles a stop warning that cleanup isn't confirmed. A session still running is reported, never left silently.
 
 ## 4. Artifacts
 
 - Everything a run writes goes under `.verify/` in the repository, which is gitignored: `/verify` keeps its few screenshots at the top level; a skill that writes more uses `.verify/<skill>/<run-id>/`.
-- Artifacts are publishable as written: no API keys, passwords, login links, `cdp()` URLs, signed recording URLs or private preview hosts. Redact them before they reach a file, a log or a screenshot.
+- Artifacts are publishable as written: no API keys, passwords, sign-in links or codes, viewer links that grant access, or private preview hosts. CLI output can print the target host, so filter the hostname out before it reaches a file, a log or a report.
 - Scripts stay out of commits unless the person asks.
 
 ## 5. The verdict
@@ -45,19 +48,20 @@ Every skill ends with exactly one verdict and the session link:
 ```markdown
 **Verdict: PASS | FAIL | INCONCLUSIVE**: <one sentence>
 - Change or flow: <what was checked>, <commit, deploy sha or build>
-- Session: <the session link>
+- Session: <the session link (`viewer_url`); on a cloud Mac, the `computer_session_id`>
 - Checked: <each check, ✓ or ✗, with the reason for a ✗>
 - Not covered: <what wasn't checked, and why>
 ```
 
-- Only a check decides the verdict, never a step that merely ran. A run that only acted is never a PASS.
-- FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
-- Never fabricate a pass, and never catch an error to make a check pass. Rerun at most once, with one change.
+- Only a check decides the verdict, never a step that merely ran. A check is a `revyl device validation` (or `revyl computer validation`), or state read from the server. A run that only acted is never a PASS.
+- Read the check's fields, not its exit code alone. `revyl device validation`: `step_output.validation_result` `true` passes and `false` fails (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` is inconclusive. `revyl computer validation`: `status` `passed`, `failed`, or `uncertain` (inconclusive); its reason can be a bare score, so pair a passing check with one false control statement and read the screenshot. A step that ended `uncertain` may have worked: check it with a validation, never count it as passed or failed.
+- FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: the environment doesn't run the change yet (such as `screen_ax_unsupported`), a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
+- Never fabricate a pass. Rerun at most once, with one change: every step is billed.
 - A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
 
 ## 6. Writing a skill
 
-- `skills/<name>/SKILL.md`, with frontmatter `name: <name>` and a `description` that says when to use it, including the slash command.
+- `skills/<name>/SKILL.md`, with frontmatter `name: <name>` and a `description` that says when to use it, including the slash command. Keep `: ` out of the description: Cursor drops a skill whose description holds an unquoted colon and space.
 - Lead with what invoking the skill authorizes and what it never does.
 - Keep everything a skill needs inside its own folder; another skill's folder or this file may not be installed beside it in every host.
 - `node scripts/check.mjs` must pass.
