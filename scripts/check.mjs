@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks that every skill and manifest is installable: run with `node scripts/check.mjs`.
+// Checks that every skill and manifest is installable and every skill folder follows the Agent Skills layout: run with `node scripts/check.mjs`.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -54,6 +54,59 @@ for (const name of skills) {
   if (description.length > 1024) errors.push(`${file}: description is over 1024 characters`);
   if (!/^["']/.test(description) && /: | #/.test(description)) errors.push(`${file}: description has ": " or " #", which ends a plain YAML value; quote it or reword (Cursor drops the skill)`);
   if (/\b(sk|ghp|gho|rvl)_[A-Za-z0-9]{16,}/.test(text)) errors.push(`${file}: looks like it contains a credential`);
+
+  const dir = join('skills', name);
+  const readme = join(dir, 'README.md');
+  if (!existsSync(join(root, readme))) errors.push(`${readme} is missing`);
+  else {
+    const r = readFileSync(join(root, readme), 'utf8');
+    if (!/^## Structure$/m.test(r)) errors.push(`${readme}: needs a "## Structure" section listing the folder's files`);
+    const whenToUse = r.split(/^## When to use$/m)[1];
+    const prompts = whenToUse ? whenToUse.split(/^## /m)[0].match(/^- ".+"$/gm) ?? [] : [];
+    if (prompts.length < 3 || prompts.length > 5) errors.push(`${readme}: "## When to use" needs 3 to 5 example prompts as - "…" bullets (found ${prompts.length})`);
+  }
+
+  const metaFile = join(dir, 'metadata.json');
+  if (!existsSync(join(root, metaFile))) errors.push(`${metaFile} is missing`);
+  else {
+    let meta;
+    try { meta = json(metaFile); } catch (e) { errors.push(`${metaFile}: not valid JSON (${e.message})`); }
+    if (meta) {
+      const keys = ['version', 'organization', 'date', 'abstract', 'references'];
+      const extra = Object.keys(meta).filter((k) => !keys.includes(k));
+      if (extra.length) errors.push(`${metaFile}: unexpected keys ${extra.join(', ')}`);
+      if (!/^\d+\.\d+\.\d+$/.test(meta.version ?? '')) errors.push(`${metaFile}: version must be semver such as 1.0.0`);
+      if (meta.organization !== 'Revyl') errors.push(`${metaFile}: organization must be "Revyl"`);
+      if (!/^[A-Z][a-z]+ \d{4}$/.test(meta.date ?? '')) errors.push(`${metaFile}: date must look like "December 2026"`);
+      if (typeof meta.abstract !== 'string' || meta.abstract.length < 80) errors.push(`${metaFile}: abstract must be one paragraph`);
+      if (!Array.isArray(meta.references) || !meta.references.every((u) => typeof u === 'string' && /^https:\/\/\S+$/.test(u))) errors.push(`${metaFile}: references must be a list of public https URLs`);
+    }
+  }
+
+  const markdown = [];
+  const collect = (rel) => {
+    for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const path = join(rel, entry.name);
+      if (entry.isDirectory()) collect(path);
+      else if (entry.name.endsWith('.md')) markdown.push(path);
+    }
+  };
+  collect(dir);
+  for (const md of markdown) {
+    const body = readFileSync(join(root, md), 'utf8').replace(/```[\s\S]*?```/g, '');
+    for (const [, target] of body.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(https?:|mailto:|#)/.test(target)) continue;
+      const resolved = join(md, '..', target.split('#')[0]);
+      if (!resolved.startsWith(dir + '/')) { errors.push(`${md}: link ${target} leaves the skill folder`); continue; }
+      if (!existsSync(join(root, resolved))) errors.push(`${md}: link ${target} does not resolve`);
+    }
+  }
+  if (existsSync(join(root, dir, 'references'))) {
+    const linked = [...text.matchAll(/\]\((references\/[^)\s#]+)/g)].map((m) => m[1]);
+    for (const ref of readdirSync(join(root, dir, 'references')).filter((f) => f.endsWith('.md'))) {
+      if (!linked.includes(`references/${ref}`)) errors.push(`${file}: references/${ref} is never linked from SKILL.md`);
+    }
+  }
 }
 
 if (errors.length) {
