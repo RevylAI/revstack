@@ -7,7 +7,7 @@ One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images 
 1. **Header:** the verdict badge (PASS green, FAIL red, INCONCLUSIVE amber), the verdict sentence, and a stats row: checks ✓ / ✗ / inconclusive, findings by severity, sessions, session minutes.
 2. **The change:** `<base>..<head>` or the pull request and its title.
 3. **Environment and build:** platform, browser or device and OS, screen size, build version or "URL build", the commit or deploy sha the run confirmed and the evidence for it (`E<n>`), and the CLI version.
-4. **Checks:** one card per check, including the false control: the statement, the result, one line on what it proves, its screenshot (`<figure>` with a caption naming the evidence id, the session and the step), and the validator's reasoning, redacted and cut to two sentences.
+4. **Checks:** one card per check, including the false control: the statement, the result, one line on what it proves, its screenshot (`<figure>` with a caption naming the evidence id, the session and the step), and the validator's reasoning, redacted and cut to two sentences (its last paragraph is usually the conclusion).
 5. **Findings,** when there are any: a table of id, severity, what happened, repro, reproduced `N of M`, evidence ids, and the changed area when the run mapped one.
 6. **Clip:** `<video controls muted playsinline>` with its caption: what it shows, and its start and end in the session video.
 7. **Not covered:** a list. Each item says what and why.

@@ -11,10 +11,10 @@ SID=<session id>
 
 | Evidence | Command | What to read |
 | --- | --- | --- |
-| Report | `revyl device report --session-id "$SID" --json > "$OUT/raw/report.json"` | `session_status`, `platform`, `device_model`, `os_version`, `build_version`, `app_name`, `started_at`, `duration_seconds`, `report_url`, and `steps[]`: `step_type`, `step_description`, `status`, `status_reason`, `type_data.validation_result`, `type_data.validation_reasoning`, `video_timestamp_start`, `video_timestamp_end`, and `actions[].screenshot_reference` |
+| Report | `revyl device report --session-id "$SID" --json > "$OUT/raw/report.json"` | `session_status`, `platform`, `device_model`, `os_version`, `build_version`, `app_name`, `started_at`, `duration_seconds`, `report_url`, and `steps[]`: `step_type`, `step_description`, `status`, `status_reason`, `type_data.validation_result`, `type_data.validation_reasoning`, and `actions[].screenshot_reference` with `screenshot_reference_taken` |
 | A check's screenshot | `revyl agent evidence "<screenshot_reference>" --json`, then fetch its `download_url` to `$OUT/media/E<n>.png` | `content_type`, `size_bytes`, and `device_session_id`, which must equal `$SID` |
-| Video and timeline | `revyl session download "$SID" --include-full-video --no-clips --output-directory "$OUT/raw/session" --json` | `video.mp4`, and `timeline.json` with each action's start and end in seconds into the video. The video is published after the session ends; the command waits up to 30 minutes for it and fails fast when there is none |
-| Device or console logs | `revyl run logs "$SID" --id-kind session --json > "$OUT/raw/logs.json"` | `lines[].Raw`, each with its time |
+| Video and timeline | `revyl session download "$SID" --include-full-video --no-clips --output-directory "$OUT/raw/session" --json` | `video.mp4`, and `timeline.json`: `actions[]` with `step_execution_order`, `action_label` and `video_timestamp_start` and `video_timestamp_end` in seconds into the video. Take times from here: a validation step's own `video_timestamp_start` in the report can be empty. `action_label` holds navigated URLs, so redact it. The video is published after the session ends; the command waits up to 30 minutes for it and fails fast when there is none |
+| Device or console logs | `revyl run logs "$SID" --id-kind session --json > "$OUT/raw/logs.json"` | `lines[].Raw`, each with its time. On the web these are console messages and failed or refused requests with their full URLs, so redact them |
 | Network capture | `revyl device report --session-id "$SID" --artifact network --download --output "$OUT/raw/network.json"` | Only where the platform captured traffic; "not available" goes under Not covered |
 | Requests seen live | The `revyl device requests --json` output the run saved | `device requests` reads a live session only, so a finished session has only what the run kept |
 
@@ -26,15 +26,15 @@ curl -fsS --max-time 60 -o "$OUT/media/E1.png" "$(jq -r .download_url "$OUT/raw/
 jq 'del(.download_url)' "$OUT/raw/E1.json" > "$OUT/raw/E1.meta.json" && rm "$OUT/raw/E1.json"
 ```
 
-Validation steps carry one action whose `screenshot_reference` is the screen the validator judged. When an action has no reference, take a frame from the video at the step's `video_timestamp_start` instead, and caption it as a video frame:
+Validation steps carry one action whose `screenshot_reference` (taken `before_action`) is the screen the validator judged: that is the screenshot for a check. Other actions' references are taken after the action, often mid-load, so use them only when the run's claim is about that moment. When an action has no reference, take a frame from the video at its `timeline.json` time instead, and caption it as a video frame:
 
 ```bash
-ffmpeg -loglevel error -ss <video_timestamp_start> -i "$OUT/raw/session/video.mp4" -frames:v 1 "$OUT/media/E2.png"
+ffmpeg -loglevel error -ss <video_timestamp_start from timeline.json> -i "$OUT/raw/session/video.mp4" -frames:v 1 "$OUT/media/E2.png"
 ```
 
 ## The clip
 
-Pick the decisive moment: the failing check, the finding, or the main action a passing check depends on. Cut 5 to 20 seconds around it from the steps' `video_timestamp_start` and `video_timestamp_end`, scaled down so the page stays small:
+Pick the decisive moment: the failing check, the finding, or the main action a passing check depends on. Cut 5 to 20 seconds around it from the `timeline.json` times, scaled down so the page stays small:
 
 ```bash
 ffmpeg -loglevel error -ss <start - 2> -to <end + 2> -i "$OUT/raw/session/video.mp4" \

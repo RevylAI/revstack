@@ -16,7 +16,7 @@ The session's `report_url` stays: it opens only for signed-in members of the ses
 
 ## Text
 
-Run every string that reaches the page or the summary through one filter: step descriptions, validation reasoning, status reasons, log lines, request rows, the run's notes. Validation reasoning often repeats what was on screen, emails included.
+Run every string that reaches the page or the summary through one filter: step descriptions, validation reasoning, status reasons, `timeline.json` action labels, log lines, request rows, the run's notes. Validation reasoning often repeats what was on screen, a signed-in user's email included, and action labels and logs carry full URLs.
 
 ```bash
 HOST_RE=$(printf '%s' "$PRIVATE_HOST" | sed 's/[.]/\\./g')
