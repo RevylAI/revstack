@@ -11,7 +11,7 @@
     {
       "name": "revstack",
       "source": "./",
-      "description": "/verify checks a change end to end and /chaos attacks one flow like an impatient user, on real Revyl cloud browsers, simulators, emulators and Macs."
+      "description": "/verify checks a change end to end, /chaos attacks one flow like an impatient user, and /proof turns a run into a shareable proof page, on Revyl cloud browsers, simulators, emulators and Macs."
     }
   ]
 }

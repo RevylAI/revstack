@@ -1,0 +1,65 @@
+# Collecting evidence with the revyl CLI
+
+Everything comes from the `revyl` CLI. Media links it returns are signed and short-lived: fetch each to a file at once, and never write the link itself anywhere you keep.
+
+```bash
+RUN="proof-$(date +%m%d)-$(openssl rand -hex 2)"; OUT=".verify/proof/$RUN"; mkdir -p "$OUT/raw" "$OUT/media"
+SID=<session id>
+```
+
+## Device sessions (cloud browser, iOS simulator, Android emulator)
+
+| Evidence | Command | What to read |
+| --- | --- | --- |
+| Report | `revyl device report --session-id "$SID" --json > "$OUT/raw/report.json"` | `session_status`, `platform`, `device_model`, `os_version`, `build_version`, `app_name`, `started_at`, `duration_seconds`, `report_url`, and `steps[]`: `step_type`, `step_description`, `status`, `status_reason`, `type_data.validation_result`, `type_data.validation_reasoning`, `video_timestamp_start`, `video_timestamp_end`, and `actions[].screenshot_reference` |
+| A check's screenshot | `revyl agent evidence "<screenshot_reference>" --json`, then fetch its `download_url` to `$OUT/media/E<n>.png` | `content_type`, `size_bytes`, and `device_session_id`, which must equal `$SID` |
+| Video and timeline | `revyl session download "$SID" --include-full-video --no-clips --output-directory "$OUT/raw/session" --json` | `video.mp4`, and `timeline.json` with each action's start and end in seconds into the video. The video is published after the session ends; the command waits up to 30 minutes for it and fails fast when there is none |
+| Device or console logs | `revyl run logs "$SID" --id-kind session --json > "$OUT/raw/logs.json"` | `lines[].Raw`, each with its time |
+| Network capture | `revyl device report --session-id "$SID" --artifact network --download --output "$OUT/raw/network.json"` | Only where the platform captured traffic; "not available" goes under Not covered |
+| Requests seen live | The `revyl device requests --json` output the run saved | `device requests` reads a live session only, so a finished session has only what the run kept |
+
+Fetch a screenshot right after resolving it:
+
+```bash
+revyl agent evidence "$REF" --json --intent "proof: resolve a check's screenshot" > "$OUT/raw/E1.json"
+curl -fsS --max-time 60 -o "$OUT/media/E1.png" "$(jq -r .download_url "$OUT/raw/E1.json")"
+jq 'del(.download_url)' "$OUT/raw/E1.json" > "$OUT/raw/E1.meta.json" && rm "$OUT/raw/E1.json"
+```
+
+Validation steps carry one action whose `screenshot_reference` is the screen the validator judged. When an action has no reference, take a frame from the video at the step's `video_timestamp_start` instead, and caption it as a video frame:
+
+```bash
+ffmpeg -loglevel error -ss <video_timestamp_start> -i "$OUT/raw/session/video.mp4" -frames:v 1 "$OUT/media/E2.png"
+```
+
+## The clip
+
+Pick the decisive moment: the failing check, the finding, or the main action a passing check depends on. Cut 5 to 20 seconds around it from the steps' `video_timestamp_start` and `video_timestamp_end`, scaled down so the page stays small:
+
+```bash
+ffmpeg -loglevel error -ss <start - 2> -to <end + 2> -i "$OUT/raw/session/video.mp4" \
+  -vf "scale=960:-2" -c:v libx264 -crf 30 -preset veryfast -an -movflags +faststart "$OUT/media/clip.mp4"
+```
+
+Keep it under about 4 MB. Mask it before you inline it ([redaction.md](redaction.md)).
+
+## Test executions
+
+A test or workflow run's task id works with `revyl session download <task-id>`, and `revyl run summary <task-id> --json` gives the outcome and the step list. `revyl run inspect <task-id> --section actions --json` lists actions with their `screenshot_reference`; resolve those with `revyl agent evidence` as above. `revyl run logs`, `revyl run network` and `revyl run perf` read the run's captured logs, traffic (iOS) and CPU and memory.
+
+## Cloud Macs
+
+`revyl computer report <computer_session_id> --json` and `revyl computer get <computer_session_id> --full --json` give the steps and their results. Cloud Mac sessions have no session video in the CLI, and `revyl session download` doesn't accept them, so the screenshots are the ones the run saved with `revyl computer screenshot` (tie each to its check by time), and the clip goes under Not covered.
+
+## Runs of other revstack skills
+
+| Run | Where its evidence is | Sessions to collect |
+| --- | --- | --- |
+| /verify | Its verdict block, and the screenshots and validation JSON under `.verify/` | Its one session |
+| /chaos | `.verify/chaos/<run-id>/`: probes, findings table, reruns | Every session, including each finding's rerun; `N of M` comes from the original run plus its reruns |
+| /repro | `.verify/repro/<run-id>/`: attempts and variations | Every attempt; `N of M` is how many attempts reproduced |
+| /matrix | `.verify/matrix/<run-id>/<cell>/` | One session per cell; the page shows one row per cell |
+| /perf | `.verify/perf/<run-id>/` | The baseline's and the candidate's; the numbers come from its comparison table and the reports it saved |
+| /explore | `.verify/explore/<run-id>/` | The exploration's sessions and any crash confirmation |
+
+When a run's notes say something its saved files don't back, that claim goes under Not covered.

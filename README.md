@@ -37,6 +37,21 @@ Attacks the user flow your current change touches, or one you name, the way an i
 - Harness rules, dry runs and smoke sessions before billed runs
 - Severity, the report, and cleanup of prefixed test data
 
+### proof
+
+Turns a finished Revyl run into one self-contained HTML proof page and a short Markdown summary for the pull request. It leads with the verdict, shows the screenshot behind each check and a short clip, cites evidence for every claim, masks emails, tokens, signed links and private hosts, and never upgrades a verdict.
+
+**Use when:**
+- A reviewer should see that a change works without rerunning anything
+- You want a /verify or /chaos run packaged as evidence for a pull request
+- Someone asks for "an artifact of the proof"
+
+**Topics covered:**
+- Finding the run for the current change, or running /verify first
+- Collecting the report, screenshots, clip, logs and requests with the CLI
+- Redaction and the leak check
+- The page's sections and the pull request summary, posted only when asked
+
 ### repro
 
 Reproduces a bug report on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac, tries at most 3 one-change variations, and returns REPRODUCED, NOT REPRODUCED or INCONCLUSIVE with the minimal steps, how often they trigger the bug, a recording, and the logs and requests from around the failure.
@@ -124,6 +139,9 @@ Skills are available once installed. The agent uses them when a task matches, or
 ```
 ```
 /chaos
+```
+```
+/proof
 ```
 ```
 Prove this PR works on Android

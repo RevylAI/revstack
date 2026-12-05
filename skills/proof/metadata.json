@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Turns a finished Revyl run into a shareable proof: one self-contained HTML page and a short Markdown summary for a pull request comment. With no argument it proves the current change, reusing a finished /verify, /chaos, /repro, /matrix, /perf or /explore run, or running /verify first. It collects the session report, the validator's screenshot for each check, a short clip from the session video, and the logs and requests behind each claim with the revyl CLI; masks emails, tokens, signed links and private hosts; cites evidence for every claim; lists what wasn't covered; and never upgrades a verdict.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}
