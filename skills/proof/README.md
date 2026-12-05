@@ -1,0 +1,27 @@
+# Proof
+
+The one command to prove a change. The agent reads the current change, plans which revstack skills it needs (/verify always, plus /chaos, /repro, /matrix, /perf or /explore when the diff calls for them), prints the plan and a device-minute budget before anything billed, runs each skill by its own instructions one session at a time, reusing finished runs of the same change, and hands back one self-contained HTML proof page with an overall PASS, FAIL or INCONCLUSIVE verdict, a section per skill with the screenshots, clips and logs behind it, one Not covered list, and a short Markdown summary for the pull request. Everything is collected with the `revyl` CLI, redacted, and never upgraded.
+
+## Structure
+
+- `SKILL.md` - What /proof may do, reading the change, planning and budgeting, running each skill, the overall verdict, and handing back the page
+- `references/`
+  - `plan.md` - The signals for each skill, reusing finished runs, minute estimates, and the plan block
+  - `collect.md` - The CLI commands for each kind of evidence, per session type and per skill
+  - `redaction.md` - What to mask, the text filter, boxing out screenshots and clips, and the leak check
+  - `page.md` - The page's sections, an HTML skeleton, inlining media, and the summary template
+- `metadata.json` - Version and abstract
+
+## Requirements
+
+- The `revyl` CLI, signed in with `revyl auth login` or `REVYL_API_KEY`
+- The revstack skills it plans, installed beside it (a missing one is reported as not installed)
+- `jq`, `ffmpeg`, `curl` (to fetch the screenshots the CLI resolves) and `python3` (to inline media)
+
+## When to use
+
+- "/proof"
+- "Prove this PR before I merge it"
+- "/proof quick"
+- "/proof --only verify,chaos"
+- "Make a proof page from session d437c539-8e4d-45cb-aad9-5f88dca32cc7 and post it on the PR"
