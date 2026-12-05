@@ -23,14 +23,15 @@ Proves the current change works the way a user would see it, on one bounded Revy
 
 ### chaos
 
-Attacks one user flow the way an impatient, distracted user would and reports what broke, with a verdict, the session link and a findings table rated S1 to S4.
+Attacks the user flow your current change touches, or one you name, the way an impatient, distracted user would, and reports what broke, with a verdict, the session link and a findings table rated S1 to S4 mapped to the changed files.
 
 **Use when:**
-- You want to know what happens on a double click, a reload mid-save, or a closed tab
+- You want to know what your change does on a double click, a reload mid-save, or a closed tab before you merge it
 - A flow writes records, starts paid work or holds a server resource
 - You want exactly-once and never-lost checked against the server, not the screen
 
 **Topics covered:**
+- Picking the riskiest flow from the diff, or taking the one you name
 - Invariants, a tripwire and a budget for paid work
 - 5 to 8 attack themes with their CLI commands
 - Harness rules, dry runs and smoke sessions before billed runs
@@ -122,7 +123,7 @@ Skills are available once installed. The agent uses them when a task matches, or
 /verify
 ```
 ```
-Chaos-test the checkout flow on the preview deployment
+/chaos
 ```
 ```
 Prove this PR works on Android

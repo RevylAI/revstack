@@ -1,17 +1,17 @@
 ---
 name: chaos
-description: Use on "/chaos", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / closes the app here". It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the revyl CLI, with double and slow re-clicks, reloads and back mid-operation, closing the tab or killing the app mid-operation, rotation, permissions and notifications mid-flow, bad input and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
+description: Use on "/chaos", "chaos-test my change", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / closes the app here". With no flow named it reads the current change (the branch's diff or its pull request), picks the riskiest user flow the change touches, and aims the attacks at what changed. It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the revyl CLI, with double and slow re-clicks, reloads and back mid-operation, closing the tab or killing the app mid-operation, rotation, permissions and notifications mid-flow, bad input and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
 ---
 
 # /chaos
 
-Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and end with one verdict and a list of what broke.
+Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and end with one verdict and a list of what broke. Plain `/chaos` attacks the flow the current change touches; `/chaos <flow>` attacks the flow you name.
 
 Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On a non-zero exit, `device` and `app` commands may print the reason only on stderr, so read both. `revyl device --help` lists every command.
 
 ## What invoking /chaos authorizes, and what it never does
 
-- **One flow per run, one session at a time.** Invoking /chaos is the go-ahead for the sessions this run needs, one at a time, for at most 20 minutes of attacks (45 if the person asks for more). Sessions are billed. A probe that needs two sessions at once needs the person's word first.
+- **One flow per run, one session at a time.** A run picked from the diff may take a second flow when it's cheap (§1). Invoking /chaos is the go-ahead for the sessions this run needs, one at a time, for at most 20 minutes of attacks (45 if the person asks for more). Sessions are billed. A probe that needs two sessions at once needs the person's word first.
 - **User-level only.** /chaos does what one person with a browser or a phone could do. It never load-tests, floods, scans, kills servers, or injects faults into infrastructure. "Rapid" means a user's rapid: at most 5 repeats of one action.
 - **Never on production data.** Attack a preview deployment, a dev or staging environment, or a build. If the only place the flow runs is production, stop and say so; /verify can check production view-only.
 - **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports. Give records suffixes no other record contains (`-dbl`, `-del`, never `-base` beside `-base2`): searches and described taps match substrings.
@@ -20,7 +20,16 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On
 - **Never fabricate a finding or a pass.** A probe that didn't run, or whose evidence is ambiguous, is inconclusive. Report what the evidence shows, with the caveat when the harness rather than the product may explain it.
 - **Secrets:** passwords, API keys, sign-in links and private preview hosts never go into step text, arguments you'd publish, logs, artifacts or the report. Step text is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`. CLI output, start errors included, can print the target host as a bare hostname, not only as a URL, so filter the hostname out of everything you keep. Revyl's Sessions list names a session after its web app, so mask that list in screenshots when the target is private.
 
-## 1. Pin the flow, its invariants and its tripwire
+## 1. Pick the flow, its invariants and its tripwire
+
+**Which flow.** When the person names one (`/chaos <flow>`, "try to break sign-up"), that's the flow: go on to the list below. With no flow named (`/chaos`, "chaos-test my change"), the current change picks it:
+
+1. Read the change: `git status`, `git diff`, and on a branch `git diff $(git merge-base HEAD origin/main)`, or the pull request the user named or the branch's open one. Read its description for what it's meant to do. Write down the diff as `<base>..<head>` (short shas) or the pull request number.
+2. List the user flows the changed code sits on: for each changed file, follow its handlers, routes or endpoints back to the screen, form or action a user reaches it through.
+3. If the diff touches no user flow (only docs, tests, CI, infrastructure or build config, or code no user action reaches), stop before any session: **Verdict: INCONCLUSIVE**: the change touches no user flow, with the diff and one line on what it changed instead of a session link.
+4. Rank the flows by risk: writes records or state first, then money, credits, paid work or sign-in and permissions, then concurrency (shared records, background jobs, retries, optimistic updates), then new or reworked UI. Take the top one. Take the second as well only when it's cheap: the same platform and sign-in and a few more steps, in the same session.
+5. Before anything billed, say in one line what you picked and why: `Target: <flow>, because <risk> in <files>, from <base>..<head>`.
+6. Aim the attacks at what changed (§3). Pick the platform from the changed code as /verify does: an iOS or Android app runs on a simulator or emulator (iOS when it builds for both, unless the change is Android-only), a website on a cloud browser.
 
 Before you start a session, write down:
 
@@ -60,6 +69,18 @@ Keep the `session_id` and the session link (`viewer_url`) from its output. Pass 
 ## 3. Choose 5 to 8 attack themes
 
 Pick the themes that fit the flow's risk, always starting with the baseline (run the happy path once; if it fails, stop: INCONCLUSIVE). A theme may carry several checks in the same session (create: double click, duplicate name, bad input). [references/probes.md](references/probes.md) lists every probe with its CLI command and the invariant it tests: double and slow re-clicks, reload, back, closing the tab or killing the app mid-operation, rotation and settings, permissions and pushes, bad input, cancel, interrupting a CLI command, and stale links. It also covers the `key` values the CLI accepts and how to open a second tab safely.
+
+When the diff picked the flow, spend most themes on what it changed:
+
+| The diff changed | Attack first |
+| --- | --- |
+| A save or submit handler, or the request behind it | Double submit, reload mid-save, a second tab editing the same record |
+| A delete, a confirm dialog or an undo | Double-click the confirm, back after the delete, a stale link to the deleted record |
+| Validation or an input field | Bad input: empty, very long, markup, emoji, pasted whitespace |
+| Navigation, routing or a redirect | Back mid-operation, a stale or edited link |
+| Something that starts work or polls (a job, a run, an upload) | Close the tab or kill the app mid-operation, cancel, a slow re-click |
+| Sign-in, sign-out or permissions | A fresh session, a signed-in link opened while signed out, another account's record |
+| Mobile lifecycle, layout or permissions | Kill and relaunch mid-operation, rotation or text size mid-form, revoking a permission or a push mid-flow |
 
 ## 4. Run the probes and read ground truth
 
