@@ -12,7 +12,7 @@ Every revstack skill follows these rules, so a person who has used one already k
 
 ## 2. Picking the environment
 
-Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: prefer the version it reports itself (a version or health endpoint, or the version the app shows) over a release record, which can run ahead of the rollout, and run `git merge-base --is-ancestor <commit> <that sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no version you can find: INCONCLUSIVE; don't start a session.
+Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: prefer the version it reports itself (a version or health endpoint, or the version the app shows) over a release record, which can run ahead of the rollout; map a version number to its commit through its tag or release, and run `git merge-base --is-ancestor <commit> <that commit>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no version you can map to a commit: INCONCLUSIVE; don't start a session.
 
 | The change or flow is | Target | Writes |
 | --- | --- | --- |
