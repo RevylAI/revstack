@@ -61,7 +61,7 @@ Print the plan block, with one line of reason per skill, before the first billed
    - **INCONCLUSIVE** otherwise: a skill inconclusive, not installed, or not run for budget.
 
    A finding that also happens on the base, or that sits in code the change doesn't touch, is reported with its evidence but doesn't fail the change; say which and why.
-4. **Build** the page and the summary ([references/page.md](references/page.md)): the overall verdict, the change, the plan with its reasons and budget against minutes used, environment and build, one section per skill with its verdict, checks, screenshots, findings and clip, one combined Not covered list, the evidence index, and the sessions.
+4. **Build** the page and the summary ([references/page.md](references/page.md)): the overall verdict, the change, the plan with its reasons and budget against minutes used, environment and build, one section per skill with its verdict, checks, screenshots, findings and clip, one combined Not covered list, the evidence index, the sessions, and a small Revyl mark in the footer.
 
 ## 5. Hand it back, and post only when asked
 
