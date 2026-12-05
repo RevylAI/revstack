@@ -51,20 +51,6 @@ Reproduces a bug report on a Revyl cloud browser, iOS simulator, Android emulato
 - Recordings, logs, requests and screenshots per platform
 - What each of the 3 variations changes, and a crash-proof run script
 
-### pin
-
-Turns a passing /verify, or a flow described in words, into a new saved Revyl test from YAML, runs it once to prove it is green, and on request adds it to a Revyl workflow and hands back the GitHub Actions job. It never overwrites an existing test, and ends with PINNED, NOT PINNED or INCONCLUSIVE, the test id and the green run's link.
-
-**Use when:**
-- A flow you just verified should be checked on every pull request
-- You want a saved test without ever overwriting an existing one
-
-**Topics covered:**
-- Writing and dry-running the test YAML
-- Checking the name is free, creating the test and confirming it is new
-- Proving green by reading a frame per check, and what to do with a red run
-- Adding the test to a workflow and the GitHub Actions job
-
 ### matrix
 
 Runs one iOS or Android flow across up to 8 cells around one baseline (device and OS pairs, appearance, text size, orientation, accessibility, locale), checks layout and readability in each against the baseline, and returns one verdict and a grid of per-cell results with screenshots.

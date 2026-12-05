@@ -121,4 +121,4 @@ Cleanup: <records created and deleted, or what's left and why>
 - **NOT REPRODUCED:** attempt 1 and every variation ran fully on a target proven to run the code, and the Expected behaviour held each time. Say what you'd need to go further (the reporter's build, account or device).
 - **INCONCLUSIVE:** the environment doesn't run the code the report is about (not an ancestor, no release sha, or a refusal such as `screen_ax_unsupported`), no reachable target or build, no sign-in, a step Revyl couldn't do, a vague report, or an outcome the harness may explain.
 
-Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks. When the bug reproduces and the person wants it kept fixed, /pin turns the minimal steps into a saved Revyl test once the fix lands.
+Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
