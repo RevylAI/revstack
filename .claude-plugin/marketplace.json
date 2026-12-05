@@ -9,7 +9,7 @@
     {
       "name": "revstack",
       "source": "./",
-      "description": "/verify checks a change end to end, /chaos attacks one flow like an impatient user, and /proof turns a run into a shareable proof page, on Revyl cloud browsers, simulators, emulators and Macs.",
+      "description": "/proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page.",
       "category": "development"
     }
   ]

@@ -48,7 +48,7 @@ ffmpeg -loglevel error -y -i "$OUT/media/clip.mp4" -vf "drawbox=x=12:y=760:w=260
   -c:v libx264 -crf 30 -preset veryfast -an -movflags +faststart "$OUT/media/clip.masked.mp4"
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/media/clip.masked.mp4")
 for t in $(awk -v d="$D" 'BEGIN { print 0, d / 2, d - 0.2 }'); do
-  ffmpeg -loglevel error -y -ss "$t" -i "$OUT/media/clip.masked.mp4" -frames:v 1 "$OUT/raw/clip-at-${t%%.*}.png"
+  ffmpeg -loglevel error -y -i "$OUT/media/clip.masked.mp4" -ss "$t" -frames:v 1 "$OUT/raw/clip-at-${t%%.*}.png"
 done
 ```
 

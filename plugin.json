@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "revstack",
   "version": "0.1.0",
-  "description": "Revyl's slash skills for coding agents: /verify checks a change end to end, /chaos attacks one flow like an impatient user, and /proof turns a run into a shareable proof page, on Revyl cloud browsers, simulators, emulators and Macs.",
+  "description": "Revyl's slash skills for coding agents: /proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page.",
   "author": {
     "name": "Revyl",
     "email": "support@revyl.ai",

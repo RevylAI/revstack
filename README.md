@@ -1,10 +1,25 @@
 # revstack
 
-Revyl's slash skills for AI coding agents: each one turns a question about your product into a run on Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link.
+Revyl's slash skills for AI coding agents: each one turns a question about your product into a run on Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link. Start with `/proof`: it plans which of the others your change needs, runs them, and hands back one proof page.
 
 Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with the [`revyl` CLI](https://github.com/RevylAI/revyl-cli).
 
 ## Available Skills
+
+### proof
+
+The top-level "prove my change" command. It reads the diff, plans which of the skills below the change needs, states the plan and a device-minute budget before anything billed, runs each skill by its own instructions, and hands back one self-contained HTML proof page with an overall verdict, a section of evidence per skill, and a short summary for the pull request.
+
+**Use when:**
+- You want one command that proves a change before you merge it
+- A reviewer should see the evidence without rerunning anything
+- You want /verify, plus /chaos, /repro or the others when the change calls for them, within a budget
+
+**Topics covered:**
+- Planning skills from the diff, reusing finished runs, and the budget (`/proof quick`, `--only`)
+- The overall verdict: FAIL if any skill fails on the change, PASS only if every planned skill passes
+- Collecting screenshots, clips, logs and requests with the CLI, and redaction
+- The proof page and the pull request summary, posted only when asked
 
 ### verify
 
@@ -36,21 +51,6 @@ Attacks the user flow your current change touches, or one you name, the way an i
 - 5 to 8 attack themes with their CLI commands
 - Harness rules, dry runs and smoke sessions before billed runs
 - Severity, the report, and cleanup of prefixed test data
-
-### proof
-
-Turns a finished Revyl run into one self-contained HTML proof page and a short Markdown summary for the pull request. It leads with the verdict, shows the screenshot behind each check and a short clip, cites evidence for every claim, masks emails, tokens, signed links and private hosts, and never upgrades a verdict.
-
-**Use when:**
-- A reviewer should see that a change works without rerunning anything
-- You want a /verify or /chaos run packaged as evidence for a pull request
-- Someone asks for "an artifact of the proof"
-
-**Topics covered:**
-- Finding the run for the current change, or running /verify first
-- Collecting the report, screenshots, clip, logs and requests with the CLI
-- Redaction and the leak check
-- The page's sections and the pull request summary, posted only when asked
 
 ### repro
 
@@ -135,13 +135,13 @@ Skills are available once installed. The agent uses them when a task matches, or
 
 **Examples:**
 ```
+/proof
+```
+```
 /verify
 ```
 ```
 /chaos
-```
-```
-/proof
 ```
 ```
 Prove this PR works on Android

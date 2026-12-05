@@ -29,7 +29,7 @@ jq 'del(.download_url)' "$OUT/raw/E1.json" > "$OUT/raw/E1.meta.json" && rm "$OUT
 Validation steps carry one action whose `screenshot_reference` (taken `before_action`) is the screen the validator judged: that is the screenshot for a check. Other actions' references are taken after the action, often mid-load, so use them only when the run's claim is about that moment. When an action has no reference, take a frame from the video at its `timeline.json` time instead, and caption it as a video frame:
 
 ```bash
-ffmpeg -loglevel error -ss <video_timestamp_start from timeline.json> -i "$OUT/raw/session/video.mp4" -frames:v 1 "$OUT/media/E2.png"
+ffmpeg -loglevel error -i "$OUT/raw/session/video.mp4" -ss <video_timestamp_start from timeline.json> -frames:v 1 "$OUT/media/E2.png"
 ```
 
 ## The clip
@@ -37,11 +37,13 @@ ffmpeg -loglevel error -ss <video_timestamp_start from timeline.json> -i "$OUT/r
 Pick the decisive moment: the failing check, the finding, or the main action a passing check depends on. Cut 5 to 20 seconds around it from the `timeline.json` times, scaled down so the page stays small:
 
 ```bash
-ffmpeg -loglevel error -ss <start - 2> -to <end + 2> -i "$OUT/raw/session/video.mp4" \
-  -vf "scale=960:-2" -c:v libx264 -crf 30 -preset veryfast -an -movflags +faststart "$OUT/media/clip.mp4"
+ffmpeg -loglevel error -i "$OUT/raw/session/video.mp4" -ss <start - 2> -to <end + 2> \
+  -vf "fps=10,scale=960:-2" -c:v libx264 -crf 30 -preset veryfast -an -movflags +faststart "$OUT/media/clip.mp4"
 ```
 
-Keep it under about 4 MB. Mask it before you inline it ([redaction.md](redaction.md)).
+Session videos have a variable frame rate and few keyframes, and a still page may hold one frame for seconds. Put `-ss` after `-i` so the cut lands on the exact second instead of the nearest keyframe, and keep `fps=10` so the clip has frames to play. Then look at its first, middle and last frames: they must show what the caption says. Keep it under about 4 MB, and mask it before you inline it ([redaction.md](redaction.md)).
+
+In a web session with several tabs, the video follows the active tab.
 
 ## Test executions
 
@@ -51,7 +53,7 @@ A test or workflow run's task id works with `revyl session download <task-id>`, 
 
 `revyl computer report <computer_session_id> --json` and `revyl computer get <computer_session_id> --full --json` give the steps and their results. Cloud Mac sessions have no session video in the CLI, and `revyl session download` doesn't accept them, so the screenshots are the ones the run saved with `revyl computer screenshot` (tie each to its check by time), and the clip goes under Not covered.
 
-## Runs of other revstack skills
+## Each skill's runs
 
 | Run | Where its evidence is | Sessions to collect |
 | --- | --- | --- |
