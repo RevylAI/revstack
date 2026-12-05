@@ -61,7 +61,11 @@ Every skill ends with exactly one verdict and the session link:
 
 ## 6. Writing a skill
 
-- `skills/<name>/SKILL.md`, with frontmatter `name: <name>` and a `description` that says when to use it, including the slash command. Keep `: ` out of the description: Cursor drops a skill whose description holds an unquoted colon and space.
-- Lead with what invoking the skill authorizes and what it never does.
-- Keep everything a skill needs inside its own folder; another skill's folder or this file may not be installed beside it in every host.
-- `node scripts/check.mjs` must pass.
+Every skill folder has:
+
+- `SKILL.md`: the instructions for the agent, with frontmatter `name: <name>` and a `description` that says when to use it, including the slash command. Keep `: ` out of the description: Cursor drops a skill whose description holds an unquoted colon and space. Keep it under about 300 lines.
+- `references/` (optional): long tables, examples and per-platform detail that `SKILL.md` links to with relative links such as `[references/probes.md](references/probes.md)`.
+- `metadata.json`: `{"version", "organization": "Revyl", "date", "abstract", "references": [<public https URLs>]}`.
+- `README.md`: a one-paragraph overview for people, a `## Structure` list of the folder's files, and `## When to use` with 3 to 5 example prompts in quotes.
+
+Lead `SKILL.md` with what invoking the skill authorizes and what it never does. Keep everything a skill needs inside its own folder; another skill's folder or this file may not be installed beside it in every host. `node scripts/check.mjs` must pass.

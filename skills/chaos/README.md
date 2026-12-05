@@ -1,0 +1,18 @@
+# Chaos
+
+Attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the `revyl` CLI. It writes down what must stay true (exactly once, never silently lost, recoverable, consistent, released, contained), then double-clicks, re-clicks slowly, reloads and goes back mid-operation, closes the tab or kills the app, rotates the device, revokes permissions, types bad input and opens stale links. It judges every probe from the server's state, not the screen, cleans up its own test data, and ends with one PASS, FAIL or INCONCLUSIVE verdict, the session link and a findings table rated S1 to S4.
+
+## Structure
+
+- `SKILL.md` - The workflow: authorization and bounds, invariants and tripwire, environment and sign-in, running and judging probes, cleanup and the verdict
+- `references/probes.md` - Every attack with its CLI command and the invariant it tests, plus key and second-tab notes
+- `references/harness.md` - Harness rules, the checks to run before calling a finding, and what the CLI can't do yet
+- `references/run-script.md` - A crash-proof example run script with an `EXIT`-trap cleanup
+- `references/report.md` - The severity scale and the report template
+
+## When to use
+
+- "/chaos the checkout flow on the preview"
+- "Try to break sign-up: double-click, refresh mid-save, close the tab"
+- "What happens if a user double-clicks Delete here?"
+- "Chaos-test the workflow editor on staging"
