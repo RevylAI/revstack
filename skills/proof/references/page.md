@@ -26,10 +26,16 @@ The frame id is a new UUID (`FRAME=$(python3 -c 'import uuid; print(uuid.uuid4()
 - **Pick narrowly.** The picked result is stored with the page, so never pick a field that holds a media link (`video_url`, `hardware_metrics_url`).
 - **Identifiers that contain digits** (a pull request number, step numbers, an issue key) go in an element that carries `inline-reason="…"`.
 - **Table columns are top-level fields** of each row. A dotted column such as `value.status` passes the check but doesn't render, so look at the preview.
-- **No images, video, scripts, external links or literal colours.** Style with `var(--rv-*)` tokens only; the host switches light and dark and brands the page, so it has no footer of its own. A check's screen shows only when it is an Atlas capture (`<rv-screen ev="<observation id>">`). A session's screenshots and video aren't, so they stay in its Revyl report, and the page names the session.
+- **No raw images, video, scripts, external links or literal colours.** Style with `var(--rv-*)` tokens only; the host switches light and dark and brands the page, so it has no footer of its own. Screens and video come only through kit elements (session media below; an Atlas capture is `<rv-screen ev="<observation id>">`).
+- **Session media,** when the kit has them:
+  - `<rv-session-image report-action="<id>" caption="<what it proves>">` under each check that has a screenshot. The id is the check's `screenshot_reference` without its `revyl:report_action/` prefix ([collect.md](collect.md)).
+  - `<rv-session-clip session="<session id>" start="<seconds>" end="<seconds>" caption="<one line>">` for a check about motion or timing (a popup coming to the front, a transition, a loading state), at most 20 seconds of the session's recording. Take the times from the action's `video_timestamp_start` and `video_timestamp_end` in the report, or from `timeline.json`, with a second or two either side. One clip, two at most.
+  - Revyl fetches both from the session's report when someone opens the page, as that person: nothing is uploaded, no link is stored, and only people who can open the session's report see them. They are the unmasked originals, so use one only for a screenshot that needed no mask and a span of the recording that shows nothing to mask ([redaction.md](redaction.md)); a check whose screen needed masking keeps its table row and nothing more.
+  - `push` refuses an id that isn't a report action or a recorded session of the organization (`missing_evidence`).
+  - **Fallback:** when `revyl artifact check` reports `unknown_element` for `rv-session-image` or `rv-session-clip`, this Revyl's kit doesn't have them yet. Remove them, keep the table, and end the session line with "screenshots and video are in its Revyl report".
 - **End with an action:** an `<rv-action do="ask_follow_up">` whose label is the reader's next question, usually the biggest gap.
 
-Sections, in order: a title; one line that starts with the overall verdict, then `<what changed> → <what was proven>` and the bound check count; one line per skill that ran (its verdict and the steps behind it); a table of the checks; one line `Skipped: …`; one line `Not covered: …`; the session line; the action.
+Sections, in order: a title; one line that starts with the overall verdict, then `<what changed> → <what was proven>` and the bound check count; one line per skill that ran (its verdict and the steps behind it); a table of the checks; the checks' screenshots and the clip; one line `Skipped: …`; one line `Not covered: …`; the session line; the action.
 
 ### Skeleton of the artifact
 
@@ -51,6 +57,7 @@ Sections, in order: a title; one line that starts with the overall verdict, then
 .pass { color: var(--rv-status-complete); font-weight: 600; min-width: 6em; }
 .fail { color: var(--rv-status-danger); font-weight: 600; min-width: 6em; }
 .muted { color: var(--rv-text-muted); font-size: var(--rv-text-sm); }
+.shots { display: flex; flex-wrap: wrap; gap: var(--rv-space-3); margin: var(--rv-space-4) 0; }
 </style>
 <h1><title></h1>
 <p inline-reason="pull request identifier"><strong>PASS.</strong> <pull request>: <what changed> → <what was proven>. <rv-value query="run" field="validations_passed"></rv-value> of <rv-value query="run" field="total_validations"></rv-value> checks passed in <rv-value query="run" field="duration_seconds" fmt="duration"></rv-value>.</p>
@@ -58,8 +65,13 @@ Sections, in order: a title; one line that starts with the overall verdict, then
   <div class="skill" inline-reason="step numbers from the session report"><span class="pass">/verify PASS</span><span>steps 6, 10, 13</span></div>
 </div>
 <rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>
+<div class="shots">
+  <rv-session-image report-action="<report action id>" size="m" caption="<what check 1 proves>"></rv-session-image>
+  <rv-session-image report-action="<report action id>" size="m" caption="<what check 2 proves>"></rv-session-image>
+</div>
+<rv-session-clip session="<session id>" start="<seconds>" end="<seconds>" size="fill" caption="<the moment, in one line>"></rv-session-clip>
 <p class="muted">Skipped: /matrix, /perf, /explore. Not covered: <the main gaps>.</p>
-<p class="muted">Session <rv-value query="run" field="session_id" fmt="text"></rv-value>; screenshots and video are in its Revyl report.</p>
+<p class="muted">Session <rv-value query="run" field="session_id" fmt="text"></rv-value>; its full recording is in its Revyl report.</p>
 <rv-action do="ask_follow_up" variant="primary"><the reader's next question></rv-action>
 ```
 
@@ -73,7 +85,7 @@ revyl artifact check "$OUT/artifact" --json --intent "proof: check the page"    
 revyl artifact preview "$OUT/artifact" --json --intent "proof: preview the page" # writes .revyl-artifact-preview.html
 ```
 
-Open the preview and look at it: every value bound, the table rendered, nothing cut off. Run the leak check ([redaction.md](redaction.md)) on the folder and the preview, which holds the captured values. Then publish, and print the link:
+Open the preview and look at it: every value bound, the table rendered, nothing cut off. The preview can't fetch session media, so each one shows as a "could not render … not verified" box; look at them in the app once the page is published. Run the leak check ([redaction.md](redaction.md)) on the folder and the preview, which holds the captured values. Then publish, and print the link:
 
 ```bash
 revyl artifact push "$OUT/artifact" --json --intent "proof: publish the page"   # prints artifact_id
