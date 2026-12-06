@@ -2,9 +2,9 @@
 
 Attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the `revyl` CLI. Plain `/chaos` reads the current change (the branch's diff or its pull request), picks the riskiest user flow it touches and aims the attacks at what changed; `/chaos <flow>` attacks the flow you name. It writes down what must stay true (exactly once, never silently lost, recoverable, consistent, released, contained), then double-clicks, re-clicks slowly, reloads and goes back mid-operation, closes the tab or kills the app, rotates the device, revokes permissions, types bad input and opens stale links. It judges every probe from the server's state, not the screen, cleans up its own test data, and ends with one PASS, FAIL or INCONCLUSIVE verdict, the session link and a findings table rated S1 to S4.
 
-![A version-conflict dialog in a test editor after the same test was edited in two tabs](images/chaos.png)
+![/chaos card: the prompt /chaos the create-test flow, its three steps, a probe list with three failures including an S2 overwrite, the two-tab conflict dialog, and a FAIL badge](images/chaos.png)
 
-*A real /chaos finding: editing one test in two tabs raises the conflict dialog, but its diff covers only the steps, and Keep Mine put back the test's old name (S3, 2 of 2).*
+*/chaos found that creating a test from YAML with an existing name overwrites that test (S2), plus four smaller findings.*
 
 ## Structure
 
