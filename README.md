@@ -83,7 +83,7 @@ Runs one iOS or Android flow across up to 8 cells around one baseline (device an
 
 ### perf
 
-Compares a build's relaunch time, CPU, memory, FPS and network calls with a baseline build on the same exact device, and fails only on a regression that crosses both a relative and an absolute floor and reproduces on a rerun. It ends with one verdict and a table of numbers with deltas.
+Compares a build's relaunch time, CPU, memory, FPS and network calls with a baseline build on the same exact device, and fails only on a regression that crosses both a relative and an absolute floor and reproduces on a rerun. It publishes the comparison as a Revyl artifact in your organization while it runs, with running deltas after each run, and ends with one verdict and a table of numbers with deltas.
 
 **Use when:**
 - You suspect a build got slower or heavier

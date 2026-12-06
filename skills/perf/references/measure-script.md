@@ -1,10 +1,10 @@
 # Measuring one build
 
-Run this once per build, candidate first, under an outer limit: `timeout -s TERM 15m bash measure.sh` (on macOS, `gtimeout` from coreutils, and `gdate` for `date +%s%N`). Keep it under `.verify/perf/<run-id>/`, not in the repository.
+Run this once per build, baseline first, under an outer limit: `timeout -s TERM 15m bash measure.sh` (on macOS, `gtimeout` from coreutils, and `gdate` for `date +%s%N`). Keep it under `.verify/perf/<run-id>/`, not in the repository.
 
 ```bash
 set -u
-RUN=perf-20261204-2130; WHICH=candidate          # or baseline, candidate-rerun
+RUN=perf-20261204-2130; WHICH=baseline           # or candidate, candidate-rerun
 OUT=".verify/perf/$RUN/$WHICH"; mkdir -p "$OUT"
 INTENT="revstack /perf $RUN: measure the $WHICH build"
 APP=<app-id>; BUILD=<build id>; PERF_PID=; NET_PID=
