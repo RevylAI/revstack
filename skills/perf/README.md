@@ -2,9 +2,9 @@
 
 Finds out whether a mobile build got slower, heavier or chattier than the one before it. The agent runs the same flow on the same Revyl cloud device model for the candidate build and a baseline (the newest build on main, the previous build, or a build id), times relaunches, reads CPU, memory and FPS from Revyl's performance capture, records the flow's network calls, and compares the two against regression thresholds. It ends with one verdict and a table of numbers with deltas.
 
-![A /perf artifact with a FAIL verdict, six metric tiles and a relaunch-time chart for baseline and candidate runs](images/perf.png)
+![/perf card: the prompt /perf relaunch time vs main, its three steps, baseline-to-candidate deltas with relaunch +31% in red, the relaunch chart, and a FAIL badge](images/perf.png)
 
-*A real /perf run on an iOS simulator: relaunch got 31% slower on the candidate build (2,259 to 2,955 ms median) while CPU, memory and FPS stayed within thresholds. FAIL.*
+*/perf caught a 31% slower relaunch on the candidate build while CPU, memory and FPS held.*
 
 ## Structure
 
