@@ -8,7 +8,7 @@ Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with
 
 ### proof
 
-The top-level "prove my change" command. It reads the diff, plans which of the skills below the change needs, states the plan and a device-minute budget before anything billed, runs each skill by its own instructions, and hands back one self-contained HTML proof page with an overall verdict, a section of evidence per skill, and a short summary for the pull request.
+The top-level "prove my change" command. It reads the diff, plans which of the skills below the change needs, states the plan and a device-minute budget before anything billed, runs each skill by its own instructions, and publishes one proof page as a Revyl artifact in your organization (or a self-contained HTML file when your CLI can't) with an overall verdict, each skill's checks, and a short summary for the pull request.
 
 **Use when:**
 - You want one command that proves a change before you merge it

@@ -1,10 +1,92 @@
 # The proof page and the summary
 
-## The page
+## Which form
+
+- **A Revyl artifact,** by default. It needs a `revyl` CLI that has `revyl artifact` (no release up to v0.2.173 has it; `revyl artifact --help` tells you) and a Revyl backend that checks artifacts. It publishes to the person's Revyl organization: everyone in it can open the link, nobody outside it can, and there is no public link. Don't copy its contents anywhere else unless the person asks.
+- **One self-contained HTML file** when the artifact can't be made: the CLI has no `revyl artifact`, `revyl artifact check` exits 69 (`validation_unavailable`), or push is refused (`kit_writes_disabled`). Say which in one line when you hand it back, such as "Self-contained page: this Revyl backend can't check artifacts yet."
+
+Both are terse by rule: at most about 150 words of visible prose outside tables and captions, no explanatory paragraphs, every line a verdict, a check, a reason or a gap. Count before you hand it back (the snippet below). Brevity never drops evidence: every check keeps its evidence, and every gap stays in Not covered.
+
+## The artifact
+
+A folder, `$OUT/artifact/`, that the CLI checks, previews and publishes:
+
+```
+$OUT/artifact/
+  manifest.json                {"title": "<one plain phrase>", "frames": [{"id": "<frame id>", "title": "Proof"}]}
+  frames/<frame id>.html          the page: body content and one <style> block, no <html>, <head> or <body>
+  frames/<frame id>.queries.json  the read-only queries the page's numbers come from
+```
+
+The frame id is a new UUID (`FRAME=$(python3 -c 'import uuid; print(uuid.uuid4())')`): `check` accepts any id, but `push` refuses one that isn't a UUID.
+
+`revyl artifact --help` and its subcommands document the folder; the kit's rules come back from `revyl artifact check`, each problem with a code and a fix. The ones a proof page meets:
+
+- **Every number comes from a query.** Bind it with `<rv-value>`, `<rv-stat>` or `<rv-table>`; a typed digit is an error. Revyl runs the queries itself, as the person, and freezes the results into the page. For a device session: `reports.inspect` with `section: overview` and `pick: items.0.value` gives `validations_passed`, `total_validations`, `duration_seconds`, `device_model`, `platform` and `session_id`; `sessions.report` with `pick: steps` gives one row per step with `execution_order`, `step_type`, `step_description` and `effective_status`. Learn any other result's shape with `revyl tools describe <capability>` and `revyl tools call <capability> -` first.
+- **Pick narrowly.** The picked result is stored with the page, so never pick a field that holds a media link (`video_url`, `hardware_metrics_url`).
+- **Identifiers that contain digits** (a pull request number, step numbers, an issue key) go in an element that carries `inline-reason="…"`.
+- **Table columns are top-level fields** of each row. A dotted column such as `value.status` passes the check but doesn't render, so look at the preview.
+- **No images, video, scripts, external links or literal colours.** Style with `var(--rv-*)` tokens only; the host switches light and dark and brands the page, so it has no footer of its own. A check's screen shows only when it is an Atlas capture (`<rv-screen ev="<observation id>">`). A session's screenshots and video aren't, so they stay in its Revyl report, and the page names the session.
+- **End with an action:** an `<rv-action do="ask_follow_up">` whose label is the reader's next question, usually the biggest gap.
+
+Sections, in order: a title; one line that starts with the overall verdict, then `<what changed> → <what was proven>` and the bound check count; one line per skill that ran (its verdict and the steps behind it); a table of the checks; one line `Skipped: …`; one line `Not covered: …`; the session line; the action.
+
+### Skeleton of the artifact
+
+`frames/$FRAME.queries.json`:
+
+```json
+{
+  "run": {"tool": "reports.inspect", "arguments": {"reference_id": "<session id>", "id_kind": "session", "section": "overview"}, "pick": "items.0.value"},
+  "steps": {"tool": "sessions.report", "arguments": {"session_id": "<session id>"}, "pick": "steps"}
+}
+```
+
+`frames/$FRAME.html`:
+
+```html
+<style>
+.skills { display: grid; gap: var(--rv-space-2); margin: var(--rv-space-4) 0; }
+.skill { display: flex; gap: var(--rv-space-3); align-items: baseline; }
+.pass { color: var(--rv-status-complete); font-weight: 600; min-width: 6em; }
+.fail { color: var(--rv-status-danger); font-weight: 600; min-width: 6em; }
+.muted { color: var(--rv-text-muted); font-size: var(--rv-text-sm); }
+</style>
+<h1><title></h1>
+<p inline-reason="pull request identifier"><strong>PASS.</strong> <pull request>: <what changed> → <what was proven>. <rv-value query="run" field="validations_passed"></rv-value> of <rv-value query="run" field="total_validations"></rv-value> checks passed in <rv-value query="run" field="duration_seconds" fmt="duration"></rv-value>.</p>
+<div class="skills">
+  <div class="skill" inline-reason="step numbers from the session report"><span class="pass">/verify PASS</span><span>steps 6, 10, 13</span></div>
+</div>
+<rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>
+<p class="muted">Skipped: /matrix, /perf, /explore. Not covered: <the main gaps>.</p>
+<p class="muted">Session <rv-value query="run" field="session_id" fmt="text"></rv-value>; screenshots and video are in its Revyl report.</p>
+<rv-action do="ask_follow_up" variant="primary"><the reader's next question></rv-action>
+```
+
+With several sessions, give each its own pair of queries (`run2`, `steps2`).
+
+### Check, preview, publish
+
+```bash
+export REVYL_AGENT="<your agent's name>"   # attributes the revision
+revyl artifact check "$OUT/artifact" --json --intent "proof: check the page"     # fix every error, check again
+revyl artifact preview "$OUT/artifact" --json --intent "proof: preview the page" # writes .revyl-artifact-preview.html
+```
+
+Open the preview and look at it: every value bound, the table rendered, nothing cut off. Run the leak check ([redaction.md](redaction.md)) on the folder and the preview, which holds the captured values. Then publish, and print the link:
+
+```bash
+revyl artifact push "$OUT/artifact" --json --intent "proof: publish the page"   # prints artifact_id
+revyl artifact link <artifact id> --json
+```
+
+The page's action buttons show only where the Revyl app can run them, so the page must read complete without them.
+
+Push runs the same check and changes nothing when it fails. A later run of the same change pushes a new revision from the same folder.
+
+## The self-contained page (fallback)
 
 One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images and clips as data URIs, the Revyl mark as inline SVG, no scripts, fonts or trackers. It must read well printed, on a phone, and in light and dark mode.
-
-**Terse by rule.** At most about 150 words of visible prose outside tables, captions and `<details>`. No explanatory paragraphs: every line is a verdict, a check, a reason or a gap. Count before you hand it back (the snippet below). Brevity never drops evidence: every check keeps its screenshot and evidence id, and every gap stays in Not covered.
 
 Sections, in order:
 
@@ -22,7 +104,7 @@ Sections, in order:
 
 Every check, finding and environment line cites an `E<n>`. A fact with no evidence moves to Not covered.
 
-### Skeleton
+### Skeleton of the self-contained page
 
 ```html
 <!doctype html>
@@ -68,13 +150,14 @@ Every check, finding and environment line cites an `E<n>`. A fact with no eviden
 </body></html>
 ```
 
-### Counting the prose
+### Counting the prose (both forms)
 
 ```bash
-python3 - "$OUT/proof.html" <<'PY'
+PAGE="$OUT/artifact/frames/$FRAME.html"   # or "$OUT/proof.html" for the self-contained page
+python3 - "$PAGE" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read()
-for tag in ("style", "table", "figcaption", "details", "footer", "video", "title"):
+for tag in ("style", "table", "rv-table", "figcaption", "details", "footer", "video", "title"):
     s = re.sub(rf"<{tag}\b.*?</{tag}>", " ", s, flags=re.S)
 print(len(re.sub(r"<[^>]+>", " ", s).split()), "words of visible prose (budget about 150)")
 PY
@@ -109,7 +192,9 @@ Change: `abc1234..def5678` (<pull request>)
 Checks: /verify ✓ 4 · /chaos ✓ 4, 1 inconclusive · /repro ✓ 0 of 2 reproduced
 Findings: none
 Not covered: <the main gaps, in a few words>
-Session: <report_url> (Revyl sign-in) · full page: `proof.html`
+Proof: <artifact link> (your Revyl organization) · session <report_url>
 ```
+
+With the self-contained page, the last line is `Session: <report_url> (Revyl sign-in) · full page: proof.html`.
 
 When the person asks to post it, the summary is the comment. Screenshots in a comment need a public URL, which only `revyl session publish` gives, and publishing makes that session's report public: ask before you do it, and say in the comment which session is public.
