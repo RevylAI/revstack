@@ -1,8 +1,19 @@
 # revstack
 
-Revyl's slash skills for AI coding agents: each one turns a question about your product into a run on Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link. Start with `/proof`: it plans which of the others your change needs, runs them, and hands back one proof page.
+Slash skills for verifying on Revyl. Each one turns a question about your product into a run on Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link. Start with `/proof`: it plans which of the others your change needs, runs them, and hands back one proof page.
 
 Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with the [`revyl` CLI](https://github.com/RevylAI/revyl-cli).
+
+## See it run
+
+Every image is from a real run on Revyl.
+
+<table>
+<tr><td width="50%" valign="top"><a href="skills/proof/README.md"><img src="skills/proof/images/proof.png" alt="A /proof page published as a Revyl artifact: the verdict, the checks and session media from the run"></a><br><b>/proof</b>: background tabs now come to the front in Revyl web sessions, PASS, with every check, session screenshot and clip bound to its session report.</td><td width="50%" valign="top"><a href="skills/verify/README.md"><img src="skills/verify/images/verify.png" alt="A Revyl session page in Safari on a cloud Mac, with a tooltip explaining why a computer run failed"></a><br><b>/verify</b>: hovering a failed computer run now says why Revyl ended it. PASS.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/chaos/README.md"><img src="skills/chaos/images/chaos.png" alt="A version-conflict dialog in a test editor after the same test was edited in two tabs"></a><br><b>/chaos</b>: editing one test in two tabs raises the conflict dialog, but its diff covers only the steps, and Keep Mine put back the test's old name (S3, 2 of 2).</td><td width="50%" valign="top"><a href="skills/repro/README.md"><img src="skills/repro/images/repro.png" alt="A workflow page whose title shows the new name while the breadcrumb still shows the old one"></a><br><b>/repro</b>: after a workflow is renamed, the title updates but the breadcrumb keeps the old name until a reload. REPRODUCED, 2 of 2.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/matrix/README.md"><img src="skills/matrix/images/matrix.png" alt="A grid of one shop and cart flow on an iOS simulator at baseline, dark, extra-large text and landscape"></a><br><b>/matrix</b>: at the largest text size the cart's quantity buttons are clipped and the tab labels truncated. FAIL, 2 of 2.</td><td width="50%" valign="top"><a href="skills/perf/README.md"><img src="skills/perf/images/perf.png" alt="A /perf artifact with a FAIL verdict, six metric tiles and a relaunch-time chart for baseline and candidate runs"></a><br><b>/perf</b>: relaunch got 31% slower on the candidate build (2,259 to 2,955 ms median) while CPU, memory and FPS stayed within thresholds. FAIL.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/explore/README.md"><img src="skills/explore/images/explore.png" alt="An Android home screen with the dialog &quot;bug-bazaar keeps stopping&quot;"></a><br><b>/explore</b>: tapping the Account tab crashes the app, confirmed in a second short session. FAIL, 2 of 2.</td></tr>
+</table>
 
 ## Available Skills
 
