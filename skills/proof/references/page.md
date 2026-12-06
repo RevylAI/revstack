@@ -13,10 +13,12 @@ A folder, `$OUT/artifact/`, that the CLI checks, previews and publishes:
 
 ```
 $OUT/artifact/
-  manifest.json              {"title": "<one plain phrase>", "frames": [{"id": "proof", "title": "Proof"}]}
-  frames/proof.html          the page: body content and one <style> block, no <html>, <head> or <body>
-  frames/proof.queries.json  the read-only queries the page's numbers come from
+  manifest.json                {"title": "<one plain phrase>", "frames": [{"id": "<frame id>", "title": "Proof"}]}
+  frames/<frame id>.html          the page: body content and one <style> block, no <html>, <head> or <body>
+  frames/<frame id>.queries.json  the read-only queries the page's numbers come from
 ```
+
+The frame id is a new UUID (`FRAME=$(python3 -c 'import uuid; print(uuid.uuid4())')`): `check` accepts any id, but `push` refuses one that isn't a UUID.
 
 `revyl artifact --help` and its subcommands document the folder; the kit's rules come back from `revyl artifact check`, each problem with a code and a fix. The ones a proof page meets:
 
@@ -31,7 +33,7 @@ Sections, in order: a title; one line that starts with the overall verdict, then
 
 ### Skeleton of the artifact
 
-`frames/proof.queries.json`:
+`frames/$FRAME.queries.json`:
 
 ```json
 {
@@ -40,7 +42,7 @@ Sections, in order: a title; one line that starts with the overall verdict, then
 }
 ```
 
-`frames/proof.html`:
+`frames/$FRAME.html`:
 
 ```html
 <style>
@@ -74,9 +76,11 @@ revyl artifact preview "$OUT/artifact" --json --intent "proof: preview the page"
 Open the preview and look at it: every value bound, the table rendered, nothing cut off. Run the leak check ([redaction.md](redaction.md)) on the folder and the preview, which holds the captured values. Then publish, and print the link:
 
 ```bash
-revyl artifact push "$OUT/artifact" --json --intent "proof: publish the page"
+revyl artifact push "$OUT/artifact" --json --intent "proof: publish the page"   # prints artifact_id
 revyl artifact link <artifact id> --json
 ```
+
+The page's action buttons show only where the Revyl app can run them, so the page must read complete without them.
 
 Push runs the same check and changes nothing when it fails. A later run of the same change pushes a new revision from the same folder.
 
@@ -149,7 +153,7 @@ Every check, finding and environment line cites an `E<n>`. A fact with no eviden
 ### Counting the prose (both forms)
 
 ```bash
-PAGE="$OUT/artifact/frames/proof.html"   # or "$OUT/proof.html" for the self-contained page
+PAGE="$OUT/artifact/frames/$FRAME.html"   # or "$OUT/proof.html" for the self-contained page
 python3 - "$PAGE" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read()
