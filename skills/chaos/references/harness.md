@@ -25,11 +25,11 @@ What goes wrong in the harness before anything goes wrong in the product, and ho
 List these under "Not covered" when a flow needs them; don't reach for another tool to fake them:
 
 - Offline, slow or flaky network on any platform. When you do get to test offline elsewhere, remember that many apps pause their own requests while offline (TanStack Query does by default) and send them on reconnect: that's the app, not the network emulation.
-- Returning to the first tab after the page opened a second one, and focus or visibility changes between tabs.
+- Focus or visibility changes between tabs, and returning to the first tab on a CLI older than v0.2.173.
 - **Known limit:** a tab the page opens or closes while a CLI command runs ends the whole session (`stale_target` / `protocol_error`). Avoid probes that trigger one mid-command until the runtime handles it.
 - Reload, forward and back on the web as commands of their own (navigate to the same URL stands in for reload; `back` is documented for Android, and on a web session it went back once and returned a 504 `execution_uncertain` once).
 - Hover, and an expired or corrupted sign-in (editing the app's stored token), on the web.
-- Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.
+- Which record a web request wrote: `requests` shows the method, status and route with ids replaced (`/orders/:id`), never the query or body, and an older worker hides the method and every path segment, so exactly-once is judged from the server.
 - Blocking a request before it leaves (the tripwire can only notice it afterwards).
 - A double click on the web faster than `double-tap`, or three or more clicks in one burst.
 - Choosing a file in a page's file picker (`<input type=file>`) on the web. Attack an upload flow through the product's own CLI or API instead, and list the picker probes (refresh mid-upload, cancel while it inspects, wrong type) under Not covered.

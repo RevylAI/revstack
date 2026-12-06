@@ -21,8 +21,8 @@ jq -r '.items[]' "$OUT/logs-1.jsonl" | awk -v t="<trigger time, UTC ISO>" '$1 >=
 ```
 
 - `logs --no-follow --json` pages through everything the session captured and prints one JSON object per page, so read it with `jq -r '.items[]'` across all of them. Each line starts with its UTC timestamp: logcat on Android, OSLog on iOS, and the page's console and failed requests on web.
-- `requests --no-follow` keeps only the most recent entries (`dropped_before_cursor` says older ones fell off), so take it right after the window.
-- On web, requests carry an origin, a status and an anonymized route pattern (`/:segment/:segment`), so they show that a request happened and how it ended, not which endpoint it was. On iOS and Android they carry method, status, timing and URL. The `url_origin` field holds the target host: filter it out before you keep the file.
+- `requests --no-follow` keeps only the most recent entries (the newest 100 on web; `dropped_before_cursor` says older ones fell off), so take it right after the window.
+- On web, requests carry a method, a status, an origin and a route that keeps its literal segments with ids, UUIDs, emails and tokens replaced (`/orders/:id`), never the query or body. A session on an older worker shows no method and only `/:segment` patterns. On iOS and Android they carry method, status, timing and URL. The `url_origin` field holds the target host: filter it out before you keep the file.
 
 ## Watching over time
 
