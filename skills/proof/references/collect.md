@@ -51,7 +51,7 @@ A test or workflow run's task id works with `revyl session download <task-id>`, 
 
 ## Cloud Macs
 
-`revyl computer report <computer_session_id> --json` and `revyl computer get <computer_session_id> --full --json` give the steps and their results. Cloud Mac sessions have no session video in the CLI, and `revyl session download` doesn't accept them, so the screenshots are the ones the run saved with `revyl computer screenshot` (tie each to its check by time), and the clip goes under Not covered.
+`revyl computer report <computer_session_id> --json` and `revyl computer get <computer_session_id> --full --json` give the steps and their results. Cloud Mac sessions have no session video in the CLI, and `revyl session download` doesn't accept them, so the screenshots are the ones the run saved with `revyl computer screenshot` (tie each to its check by time). Note each step's time as you run it: an artifact shows the Mac's own recording at those moments ([page.md](page.md)). The self-contained page has no clip, so it goes under Not covered there.
 
 ## Each skill's runs
 
