@@ -44,17 +44,15 @@ The default plan is at most 3 skills and 45 device-minutes. Keep the riskiest sk
 
 ## The plan block
 
-Print it before the first billed session, and put it on the page:
+Print it before the first billed session. The page shows the same table with each skill's verdict in place of its runs and minutes.
 
 ```markdown
-**Plan for <base>..<head>** (<pull request or branch>), budget 45 device-minutes
-| Skill | Why | Runs | Minutes |
+**Plan for <base>..<head>** (<pull request>), budget 45 device-minutes
+| Skill | Why (8 words or fewer) | Runs | Minutes |
 | --- | --- | --- | --- |
-| /verify | Always: <what it will check> | New session | ~10 |
-| /chaos | <signal>, in <files> | Reuse <run id> | 0 |
-| /repro | Claims to fix <bug> | New session on this build | ~20 |
-| /matrix | Not planned: <why> | | |
-| /perf | Not planned: <why> | | |
-| /explore | Not planned: <why> | | |
+| /verify | Always | New session | ~10 |
+| /chaos | Concurrent tab handling in the web runtime | Reuse <run id> | 0 |
+| /repro | Claims to fix <bug> | New session | ~20 |
+Skipped: /matrix, /perf, /explore — <why, in a few words>
 Total: ~30 of 45 device-minutes, one session at a time.
 ```
