@@ -90,7 +90,12 @@ The rules are `revyl artifact check`'s: every number bound to the query, digits 
 
 - **Before any candidate,** bind the stats to `baseline.*` without `delta-field`, and say "Deltas appear here after the first candidate run".
 - **The final revision** replaces the `running` badge with `<span class="badge fail">FAIL</span>` (or `pass`, or `INCONCLUSIVE` in `running`'s style) and one line on the deciding metric, such as "Relaunch median is <rv-value … fmt="pct"> slower than baseline, on both candidate runs".
-- **The moment the regression shows:** two `<rv-session-clip session="<session id>" start="<seconds>" end="<seconds>" size="fill" caption="…">` in `<div class="clips">`, a normal baseline relaunch beside the candidate's slowest, each a few seconds around its kill-app and launch actions' `video_timestamp_start` (`revyl tools call reports.inspect` with `section: actions`). When check reports `unknown_element` for `rv-session-clip`, this Revyl doesn't have session media yet: leave them out.
+- **The moment the regression shows:** two `<rv-session-clip session="<session id>" start="<seconds>" end="<seconds>" size="fill" caption="…">` in `<div class="clips">`, one relaunch of each build, each running from the kill-app to the app's first frame. A clip of the home screen alone proves nothing, so pick the windows from the recording, not from the timestamps alone:
+  - **Candidates:** the kill-app and launch actions' `video_timestamp_start` (`revyl tools call reports.inspect` with `section: actions` and the session as `reference_id`) bound each relaunch, but the screen can trail them by a second or more.
+  - **Look at the frames.** Read the recording's link from the session's report into the run folder, never into the artifact, and pull frames across the span: `ffmpeg -ss <kill - 1> -t <launch - kill + 4> -i recording.mp4 -vf fps=4,tile=8x4 frames.png`. Start each clip just before the app disappears and end it about half a second after the app's first frame, so both clips run kill to first frame.
+  - **Same relaunch on both sides:** the same run number, or each session's last relaunch when an earlier one was killed before its first frame. Say so in one line: a relaunch killed before its first frame is itself a finding.
+  - **No span shows the app:** leave the clip out.
+  - When check reports `unknown_element` for `rv-session-clip`, this Revyl doesn't have session media yet: leave them out.
 
 ### Check, preview, publish
 
