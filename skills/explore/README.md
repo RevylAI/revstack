@@ -2,6 +2,10 @@
 
 Maps an app build and finds where it breaks without anyone writing a test. The agent starts one bounded Revyl exploration with the `revyl` CLI, holds it to its time limit, reads the screens, transitions and flows the explorer found from the Atlas, and sorts them into crashes, dead ends, unreachable screens and suspicious states, each with a screenshot. It confirms a crash once in a short session and ends with one verdict.
 
+![An Android home screen with the dialog "bug-bazaar keeps stopping"](images/explore.png)
+
+*A real /explore run on an Android emulator: tapping the Account tab crashes the app, confirmed in a second short session. FAIL, 2 of 2.*
+
 ## Structure
 
 - `SKILL.md` - Authorization and bounds, pinning the build and the change, running, reading and classifying, and the verdict

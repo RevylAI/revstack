@@ -1,6 +1,6 @@
 {
   "name": "revstack",
-  "description": "revstack: Revyl's slash skills for coding agents.",
+  "description": "Slash skills for verifying on Revyl.",
   "owner": {
     "name": "Revyl",
     "email": "support@revyl.ai"
@@ -9,7 +9,7 @@
     {
       "name": "revstack",
       "source": "./",
-      "description": "/proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page.",
+      "description": "Slash skills for verifying on Revyl. /proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page.",
       "category": "development"
     }
   ]

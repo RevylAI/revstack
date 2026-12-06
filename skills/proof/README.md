@@ -2,6 +2,10 @@
 
 The one command to prove a change. The agent reads the current change, plans which revstack skills it needs (/verify always, plus /chaos, /repro, /matrix, /perf or /explore when the diff calls for them), prints the plan and a device-minute budget before anything billed, runs each skill by its own instructions one session at a time, reusing finished runs of the same change, and publishes one proof page as a Revyl artifact in the person's organization, its numbers bound to the session reports, with an overall PASS, FAIL or INCONCLUSIVE verdict, one line per skill, a table of the checks, one Not covered list, and a short Markdown summary for the pull request. When the CLI or backend can't take artifacts, it builds one self-contained HTML page with the screenshots and clip inlined instead. Everything is collected with the `revyl` CLI, redacted, and never upgraded.
 
+![A /proof page published as a Revyl artifact: the verdict, the checks and session media from the run](images/proof.png)
+
+*A real /proof run, published as a Revyl artifact: background tabs now come to the front in Revyl web sessions, PASS, with every check, session screenshot and clip bound to its session report.*
+
 ## Structure
 
 - `SKILL.md` - What /proof may do, reading the change, planning and budgeting, running each skill, the overall verdict, and handing back the page
