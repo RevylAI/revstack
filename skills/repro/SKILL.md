@@ -124,4 +124,4 @@ Cleanup: <records created and deleted, or what's left and why>
 
 Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
 
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): the first line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE and the claim's Actual sentence; one line each for Expected and Actual; the attempts as a plain `<table>` (attempt, what changed, shown or not) whose rows carry `inline-reason="attempt numbers from this run"`; the minimal steps and the session's bound steps inside `<details>`. With several sessions, give each its own pair of queries.
+Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): the first line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE and the claim's Actual sentence; one line each for Expected and Actual; the attempts as a table (attempt, what changed, shown or not); the minimal steps, the session's steps and the decisive screenshots inside `<details>`. With several sessions, one session line each; on the kit page, one pair of queries each.

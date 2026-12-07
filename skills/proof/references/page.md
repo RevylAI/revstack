@@ -2,7 +2,11 @@
 
 ## Which form
 
-A Revyl artifact by default, or one self-contained HTML file when the artifact can't be made; [revyl-artifact.md](revyl-artifact.md#which-form) says when, and the one-line reason to give. /proof's self-contained page is richer than the shared one: it inlines the masked screenshots and clip ([below](#the-self-contained-page-fallback)).
+Three forms, picked the way [revyl-artifact.md](revyl-artifact.md#which-form) says:
+
+- **Plain artifact (the default while the backend can't validate):** /proof's layout as a plain frame, numbers written from the runs' JSON with the snapshot line, the decisive screenshots as `data:image` backgrounds inside `<details>`. A clip can't go in: Revyl refuses `<video>` in a frame, so the clip stays in the session's report.
+- **Kit page (when `revyl artifact check` exits 0):** the skeleton below, numbers bound to queries.
+- **Local file (no `revyl artifact`, or a push you can't fix):** the self-contained page below, with the masked screenshots and clip inlined.
 
 Both are terse by rule: at most about 150 words of visible prose outside tables and captions, no explanatory paragraphs, every line a verdict, a check, a reason or a gap. Count before you hand it back (the snippet below). Brevity never drops evidence: every check keeps its evidence, and every gap stays in Not covered.
 
@@ -19,11 +23,13 @@ $OUT/artifact/
 
 The frame id is a new UUID (`FRAME=$(python3 -c 'import uuid; print(uuid.uuid4())')`): `check` accepts any id, but `push` refuses one that isn't a UUID.
 
-The kit's rules, the queries for a device session, and check, preview and publish are in [revyl-artifact.md](revyl-artifact.md#the-kits-rules-a-result-page-meets); they apply here as written.
+What a plain frame may hold, the kit page's rules and queries, and check, preview and publish are in [revyl-artifact.md](revyl-artifact.md#the-plain-page); they apply here as written.
 
 Sections, in order: a title; one line that starts with the overall verdict, then `<what changed> → <what was proven>` and the bound check count; one line per skill that ran (its verdict and the steps behind it); a table of the checks; one line `Skipped: …`; one line `Not covered: …`; the session line; the action.
 
-### Skeleton of the artifact
+### Skeleton of the kit page
+
+The plain page has the same sections, with the numbers written in, a `Snapshot taken <UTC time> from session <session id>` line, and the button and footer from [revyl-artifact.md](revyl-artifact.md#the-frame).
 
 `frames/$FRAME.queries.json`:
 
@@ -61,7 +67,7 @@ With several sessions, give each its own pair of queries (`run2`, `steps2`).
 
 By [revyl-artifact.md](revyl-artifact.md#check-preview-publish), with `--intent "proof: …"`, and the leak check in [redaction.md](redaction.md) on the folder and the preview. A later run of the same change pushes a new revision from the same folder.
 
-## The self-contained page (fallback)
+## The self-contained page (local file)
 
 One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images and clips as data URIs, the Revyl mark as inline SVG, no scripts, fonts or trackers. It must read well printed, on a phone, and in light and dark mode.
 
