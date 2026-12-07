@@ -2,9 +2,9 @@
 
 Turns a bug report into a yes or no. The agent reads the report into a checkable claim, confirms the environment runs the code the report is about, reproduces the bug on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac with the `revyl` CLI, and tries at most three one-change variations. It ends with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE, the minimal steps and how often they trigger the bug, a recording, and the logs and network requests from around the failure.
 
-![A workflow page whose title shows the new name while the breadcrumb still shows the old one](images/repro.png)
+![/repro card: the prompt with the bug report, its three steps, before and after screenshots with the stale breadcrumb ringed, a +1 s to +38 s timeline, and a REPRODUCED badge](images/repro.png)
 
-*A real /repro run: after a workflow is renamed, the title updates but the breadcrumb keeps the old name until a reload. REPRODUCED, 2 of 2.*
+*/repro reproduced the stale workflow breadcrumb after a rename, 2 of 2, and showed only a reload fixes it.*
 
 ## Structure
 
