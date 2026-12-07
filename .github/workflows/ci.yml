@@ -14,3 +14,18 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check.mjs
+  reproducible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the release tarball twice and compare
+        run: |
+          version=$(node -p "require('./plugin.json').version")
+          scripts/release-tarball.sh "$version" "$RUNNER_TEMP/a"
+          sleep 2
+          (umask 077 && scripts/release-tarball.sh "$version" "$RUNNER_TEMP/b")
+          cmp "$RUNNER_TEMP/a/revstack-$version.tar.gz" "$RUNNER_TEMP/b/revstack-$version.tar.gz"
+          diff "$RUNNER_TEMP/a/revstack-$version.tar.gz.sha256" "$RUNNER_TEMP/b/revstack-$version.tar.gz.sha256"
