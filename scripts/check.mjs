@@ -37,6 +37,8 @@ for (const [file, m] of [['.claude-plugin/marketplace.json', claudeMarket], ['.c
   if (!m.plugins?.some((p) => p.name === 'revstack' && p.source === './')) errors.push(`${file} must list revstack with source ./`);
 }
 
+const sharedReferences = readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md') && readFileSync(join(root, 'docs', f), 'utf8').includes('<!-- Shared by every revstack skill.'));
+
 const skills = existsSync(join(root, 'skills'))
   ? readdirSync(join(root, 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
   : [];
@@ -100,6 +102,11 @@ for (const name of skills) {
       if (!resolved.startsWith(dir + '/')) { errors.push(`${md}: link ${target} leaves the skill folder`); continue; }
       if (!existsSync(join(root, resolved))) errors.push(`${md}: link ${target} does not resolve`);
     }
+  }
+  for (const ref of sharedReferences) {
+    const copy = join(dir, 'references', ref);
+    if (!existsSync(join(root, copy))) errors.push(`${copy} is missing; run node scripts/sync-shared.mjs`);
+    else if (readFileSync(join(root, copy), 'utf8') !== readFileSync(join(root, 'docs', ref), 'utf8')) errors.push(`${copy} differs from docs/${ref}; edit the source and run node scripts/sync-shared.mjs`);
   }
   if (existsSync(join(root, dir, 'references'))) {
     const linked = [...text.matchAll(/\]\((references\/[^)\s#]+)/g)].map((m) => m[1]);

@@ -13,6 +13,7 @@ Finds out whether a mobile build got slower, heavier or chattier than the one be
   - `metrics.md` - Every metric, its source, its default threshold, and the JSON fields to read
   - `measure-script.md` - The script that measures one build and stops its session
   - `report.md` - The verdict block and the comparison table
+  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
 - `metadata.json` - Version and abstract
 
 ## When to use

@@ -2,8 +2,11 @@
 
 ## Which form
 
-- **A Revyl artifact,** by default. It needs a `revyl` CLI that has `revyl artifact` (no release up to v0.2.173 has it; `revyl artifact --help` tells you) and a Revyl backend that checks artifacts. It publishes to the person's Revyl organization: everyone in it can open the link, nobody outside it can, and there is no public link. Don't copy its contents anywhere else unless the person asks.
-- **One self-contained HTML file** when the artifact can't be made: the CLI has no `revyl artifact`, `revyl artifact check` exits 69 (`validation_unavailable`), or push is refused (`kit_writes_disabled`). Say which in one line when you hand it back, such as "Self-contained page: this Revyl backend can't check artifacts yet."
+Three forms, picked the way [revyl-artifact.md](revyl-artifact.md#which-form) says:
+
+- **Plain artifact (the default while the backend can't validate):** /proof's layout as a plain frame, numbers written from the runs' JSON with the snapshot line, the decisive screenshots as `data:image` backgrounds inside `<details>`. A clip can't go in: Revyl refuses `<video>` in a frame, so the clip stays in the session's report.
+- **Kit page (when `revyl artifact check` exits 0):** the skeleton below, numbers bound to queries.
+- **Local file (no `revyl artifact`, or a push you can't fix):** the self-contained page below, with the masked screenshots and clip inlined.
 
 Both are terse by rule: at most about 150 words of visible prose outside tables and captions, no explanatory paragraphs, every line a verdict, a check, a reason or a gap. Count before you hand it back (the snippet below). Brevity never drops evidence: every check keeps its evidence, and every gap stays in Not covered.
 
@@ -20,18 +23,13 @@ $OUT/artifact/
 
 The frame id is a new UUID (`FRAME=$(python3 -c 'import uuid; print(uuid.uuid4())')`): `check` accepts any id, but `push` refuses one that isn't a UUID.
 
-`revyl artifact --help` and its subcommands document the folder; the kit's rules come back from `revyl artifact check`, each problem with a code and a fix. The ones a proof page meets:
-
-- **Every number comes from a query.** Bind it with `<rv-value>`, `<rv-stat>` or `<rv-table>`; a typed digit is an error. Revyl runs the queries itself, as the person, and freezes the results into the page. For a device session: `reports.inspect` with `section: overview` and `pick: items.0.value` gives `validations_passed`, `total_validations`, `duration_seconds`, `device_model`, `platform` and `session_id`; `sessions.report` with `pick: steps` gives one row per step with `execution_order`, `step_type`, `step_description` and `effective_status`. Learn any other result's shape with `revyl tools describe <capability>` and `revyl tools call <capability> -` first.
-- **Pick narrowly.** The picked result is stored with the page, so never pick a field that holds a media link (`video_url`, `hardware_metrics_url`).
-- **Identifiers that contain digits** (a pull request number, step numbers, an issue key) go in an element that carries `inline-reason="…"`.
-- **Table columns are top-level fields** of each row. A dotted column such as `value.status` passes the check but doesn't render, so look at the preview.
-- **No images, video, scripts, external links or literal colours.** Style with `var(--rv-*)` tokens only; the host switches light and dark and brands the page, so it has no footer of its own. A check's screen shows only when it is an Atlas capture (`<rv-screen ev="<observation id>">`). A session's screenshots and video aren't, so they stay in its Revyl report, and the page names the session.
-- **End with an action:** an `<rv-action do="ask_follow_up">` whose label is the reader's next question, usually the biggest gap.
+What a plain frame may hold, the kit page's rules and queries, and check, preview and publish are in [revyl-artifact.md](revyl-artifact.md#the-plain-page); they apply here as written.
 
 Sections, in order: a title; one line that starts with the overall verdict, then `<what changed> → <what was proven>` and the bound check count; one line per skill that ran (its verdict and the steps behind it); a table of the checks; one line `Skipped: …`; one line `Not covered: …`; the session line; the action.
 
-### Skeleton of the artifact
+### Skeleton of the kit page
+
+The plain page has the same sections, with the numbers written in, a `Snapshot taken <UTC time> from session <session id>` line, and the button and footer from [revyl-artifact.md](revyl-artifact.md#the-frame).
 
 `frames/$FRAME.queries.json`:
 
@@ -67,24 +65,9 @@ With several sessions, give each its own pair of queries (`run2`, `steps2`).
 
 ### Check, preview, publish
 
-```bash
-export REVYL_AGENT="<your agent's name>"   # attributes the revision
-revyl artifact check "$OUT/artifact" --json --intent "proof: check the page"     # fix every error, check again
-revyl artifact preview "$OUT/artifact" --json --intent "proof: preview the page" # writes .revyl-artifact-preview.html
-```
+By [revyl-artifact.md](revyl-artifact.md#check-preview-publish), with `--intent "proof: …"`, and the leak check in [redaction.md](redaction.md) on the folder and the preview. A later run of the same change pushes a new revision from the same folder.
 
-Open the preview and look at it: every value bound, the table rendered, nothing cut off. Run the leak check ([redaction.md](redaction.md)) on the folder and the preview, which holds the captured values. Then publish, and print the link:
-
-```bash
-revyl artifact push "$OUT/artifact" --json --intent "proof: publish the page"   # prints artifact_id
-revyl artifact link <artifact id> --json
-```
-
-The page's action buttons show only where the Revyl app can run them, so the page must read complete without them.
-
-Push runs the same check and changes nothing when it fails. A later run of the same change pushes a new revision from the same folder.
-
-## The self-contained page (fallback)
+## The self-contained page (local file)
 
 One HTML file, `$OUT/proof.html`, with no external requests: inline CSS, images and clips as data URIs, the Revyl mark as inline SVG, no scripts, fonts or trackers. It must read well printed, on a phone, and in light and dark mode.
 

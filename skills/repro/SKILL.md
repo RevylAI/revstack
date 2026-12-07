@@ -16,6 +16,7 @@ Turn a bug report into a yes or no. You read the report, pin down what should ha
 - **User-level only.** /repro does what one user could do. It never load-tests, floods, scans or injects faults into infrastructure, even when the report says "under load".
 - **Production is view-only.** On production you may navigate, read, search and filter. You never create, edit, delete, run, start, invite, pay or save there. A bug that needs a write reproduces on a preview deployment, a dev or staging environment or a build; when none exists, the verdict is INCONCLUSIVE and you say what you need.
 - **Writes only test data.** Every record a run creates carries the prefix `repro-<run-id>-`, and the run deletes what it created before it reports. Never press anything that emails, invites or messages a real person, spends money, or starts paid work outside this session.
+- **Publishes its result page inside the person's organization,** a Revyl artifact only its members can open, and nothing else: it never posts the page anywhere or makes a session public. Skipped when the person asks for Markdown only, or when /proof runs /repro.
 - **Never fabricate a verdict.** REPRODUCED needs evidence you looked at. A step that didn't run, or a screenshot that doesn't show what you expected, is inconclusive until you know why.
 - **Secrets:** passwords, API keys, tokens, sign-in links and codes, viewer links and private preview hosts never go into step text, a `--target`, an artifact or the report. Step text and navigated URLs are stored in the session's report. Type a secret with `type --text-env <VARIABLE NAME>`, and filter the target's hostname out of everything you keep: CLI output can print it as a bare hostname.
 
@@ -122,3 +123,5 @@ Cleanup: <records created and deleted, or what's left and why>
 - **INCONCLUSIVE:** the environment doesn't run the code the report is about (not an ancestor, no release sha, or a refusal such as `screen_ax_unsupported`), no reachable target or build, no sign-in, a step Revyl couldn't do, a vague report, or an outcome the harness may explain.
 
 Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
+
+Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): the first line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE and the claim's Actual sentence; one line each for Expected and Actual; the attempts as a table (attempt, what changed, shown or not); the minimal steps, the session's steps and the decisive screenshots inside `<details>`. With several sessions, one session line each; on the kit page, one pair of queries each.
