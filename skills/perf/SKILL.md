@@ -17,6 +17,7 @@ Find out whether a build is slower, heavier or chattier than the one before it. 
 - **Every session is bounded and stopped.** Each starts with `--timeout 300` (idle seconds), runs under an outer time limit, and is stopped in an `EXIT` trap by its own `--session-id`, passed or failed. The background samplers (`device perf`, `device requests`) are killed before the stop. Never stop a session you didn't start.
 - **User-level only.** /perf measures what one user's run of the flow costs on one device. It never load-tests a backend, floods an endpoint or replays traffic.
 - **Never on production data.** Measure builds pointed at a preview, dev or staging backend; records the flow writes carry the run's prefix (`perf-<run-id>-`) and are deleted before the report.
+- **Publishes its result page inside the person's organization,** a Revyl artifact only its members can open, and nothing else: it never posts the page anywhere or makes a session public. Skipped when the person asks for Markdown only, or when /proof runs /perf.
 - **Never fabricate a number or a pass.** A metric the platform doesn't report is "not measured", never zero. If the flow fails on either build, its numbers aren't comparable.
 - **Secrets** never go into step text, `--intent`, artifacts or the report. Network rows are kept redacted: method, status, host and path, no query strings, headers or bodies.
 
@@ -66,3 +67,4 @@ Network: list new hosts and paths, ones that disappeared, and any request that n
 
 1. Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `perf-<run-id>-` records the flow created.
 2. Report with the verdict block and table in [references/report.md](references/report.md). Artifacts stay under `.verify/perf/<run-id>/`; scripts stay out of commits unless the person asks.
+3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the candidate's session as `run` and the baseline's as `run2`. The metrics are measured on this machine, not stored in Revyl, so the comparison table is a plain `<table>` whose rows carry `inline-reason="measured on this machine with revyl device perf"`, and the title and first line state the verdict in words, with no numbers. Bind each session's `device_model`, `os_version` and `duration_seconds` in the session line.

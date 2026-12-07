@@ -13,6 +13,7 @@ Runs one mobile flow across the devices and settings your users actually have, a
   - `axes.md` - Every axis, its values, its `revyl device start` flag, and per-platform limits
   - `cell-script.md` - The script that runs one cell, how to read each step's JSON, and saved-test cells
   - `report.md` - The verdict block and the per-cell grid
+  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
 - `metadata.json` - Version and abstract
 
 ## When to use

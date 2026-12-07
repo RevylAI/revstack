@@ -7,7 +7,7 @@ description: Use on "/verify", "verify my change", "check that this works end to
 
 Prove the current change works the way a user would see it, on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac, and end with one verdict. You drive the session yourself with the `revyl` CLI, one command per step; `revyl device --help` and `revyl computer --help` list every command.
 
-Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start.
+Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start. It also publishes the result page inside your Revyl organization (§5), and nothing else.
 
 ## 1. Work out what changed
 
@@ -98,6 +98,8 @@ Report it like this:
 - Checked: <each check, ✓ or ✗, with Revyl's reason for a ✗>
 - Not covered: <anything you couldn't check, and why>
 ```
+
+Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the run's files under `.verify/verify/<run-id>/`. Its frame fits /verify as written: the bound table of validations is one row per check. On the command-line route no session ran, so the page has no queries: write each assertion as a row of a plain `<table>` with `inline-reason="asserted on this machine"`.
 
 ## 6. On a fail or inconclusive, read the session's report
 

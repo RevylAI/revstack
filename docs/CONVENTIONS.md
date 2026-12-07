@@ -58,6 +58,7 @@ Every skill ends with exactly one verdict and the session link:
 - FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: the environment doesn't run the change yet (such as `screen_ax_unsupported`), a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
 - Never fabricate a pass. Rerun at most once, with one change: every step is billed.
 - A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
+- Then the skill hands back its result page, a Revyl artifact in the person's organization or a self-contained HTML file when the CLI or backend can't take one, and adds one `Page:` line under the verdict. [revyl-artifact.md](revyl-artifact.md) is the procedure; each skill says only which rows its page adds.
 
 ## 6. Writing a skill
 
@@ -68,7 +69,7 @@ Every skill folder has:
 - `metadata.json`: `{"version", "organization": "Revyl", "date", "abstract", "references": [<public https URLs>]}`.
 - `README.md`: a one-paragraph overview for people, a `## Structure` list of the folder's files, and `## When to use` with 3 to 5 example prompts in quotes.
 
-Lead `SKILL.md` with what invoking the skill authorizes and what it never does. Keep everything a skill needs inside its own folder; another skill's folder or this file may not be installed beside it in every host. `node scripts/check.mjs` must pass.
+Lead `SKILL.md` with what invoking the skill authorizes and what it never does. Keep everything a skill needs inside its own folder; another skill's folder or this file may not be installed beside it in every host. A procedure every skill shares, such as [revyl-artifact.md](revyl-artifact.md), is written once in `docs/`, marked as shared in its first lines, and copied into each skill's `references/` by `node scripts/sync-shared.mjs`: edit the source, run the script, and commit the copies. `node scripts/check.mjs` must pass, and fails when a copy differs from its source.
 
 ## 7. Cutting a release
 

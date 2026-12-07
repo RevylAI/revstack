@@ -17,6 +17,7 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On
 - **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports. Give records suffixes no other record contains (`-dbl`, `-del`, never `-base` beside `-base2`): searches and described taps match substrings.
 - **Paid work has a budget.** Never press anything that sends email, invites or messages to real people, spends money, or starts paid work (a test run, a workflow run, a device, a build) unless that is the flow under test and the person said how many. Then that number is the budget: the first N starts are allowed, and the run stops at the next one.
 - **Paid work never outlives the run.** Record every session id and every run id the moment you get it. When the run ends, for any reason, stop or cancel each one that isn't in a terminal state, and read it back to confirm.
+- **Publishes its result page inside the person's organization,** a Revyl artifact only its members can open, and nothing else: it never posts the page anywhere or makes a session public. Skipped when the person asks for Markdown only, or when /proof runs /chaos.
 - **Never fabricate a finding or a pass.** A probe that didn't run, or whose evidence is ambiguous, is inconclusive. Report what the evidence shows, with the caveat when the harness rather than the product may explain it.
 - **Secrets:** passwords, API keys, sign-in links and private preview hosts never go into step text, arguments you'd publish, logs, artifacts or the report. Step text is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`. CLI output, start errors included, can print the target host as a bare hostname, not only as a URL, so filter the hostname out of everything you keep. Revyl's Sessions list names a session after its web app, so mask that list in screenshots when the target is private.
 
@@ -120,6 +121,7 @@ The verdict:
 
 1. Confirm the cleanup deleted every prefixed record and the run's web app, every run you started is terminal, and the session ended: `revyl device report --session-id <id> --json` reads it without opening anything.
 2. Report with the verdict block and findings table in [references/report.md](references/report.md), and attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`, which is gitignored.
+3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): the findings table (finding, severity, probe, what happened) as a plain `<table>` whose rows carry `inline-reason="finding ids and severities from this run"`, or one line `No findings.`; the probes as the bound table of validations inside `<details>`.
 
 List what the CLI can't do yet under "Not covered" (offline, a return to the first tab, hover, file pickers and more; see [references/harness.md](references/harness.md)), and don't reach for another tool to fake it.
 
