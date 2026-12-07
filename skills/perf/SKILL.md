@@ -1,6 +1,6 @@
 ---
 name: perf
-description: Use on "/perf", "did this build get slower", "measure launch time / FPS / memory for <flow>", "compare performance with main" or "check this build for perf regressions". It measures one iOS or Android flow on a Revyl cloud device through the revyl CLI (relaunch time, CPU, memory and FPS from revyl device perf and revyl run perf, network calls from revyl device requests) and, given a baseline build (the newest build on main, or a build id), measures that too on the same device and compares. It ends with one verdict, pass, fail or inconclusive, a table of numbers with deltas against thresholds the person can set, the session links, and what wasn't measured.
+description: Use on "/perf", "did this build get slower", "measure launch time / FPS / memory for <flow>", "compare performance with main" or "check this build for perf regressions". It measures one iOS or Android flow on a Revyl cloud device through the revyl CLI (relaunch time, CPU, memory and FPS from revyl device perf and revyl run perf, network calls from revyl device requests) and, given a baseline build (the newest build on main, or a build id), measures that too on the same device and compares. It publishes the comparison as a Revyl artifact in the person's organization as soon as the baseline is measured and updates it after each run with running deltas, ending with one verdict, pass, fail or inconclusive, the numbers with deltas against thresholds the person can set, the sessions, and what wasn't measured.
 ---
 
 # /perf
@@ -18,6 +18,7 @@ Find out whether a build is slower, heavier or chattier than the one before it. 
 - **User-level only.** /perf measures what one user's run of the flow costs on one device. It never load-tests a backend, floods an endpoint or replays traffic.
 - **Never on production data.** Measure builds pointed at a preview, dev or staging backend; records the flow writes carry the run's prefix (`perf-<run-id>-`) and are deleted before the report.
 - **Never fabricate a number or a pass.** A metric the platform doesn't report is "not measured", never zero. If the flow fails on either build, its numbers aren't comparable.
+- **Publishes inside the person's organization.** The artifact opens only for members of the person's Revyl organization; there is no public link. Never make a session public.
 - **Secrets** never go into step text, `--intent`, artifacts or the report. Network rows are kept redacted: method, status, host and path, no query strings, headers or bodies.
 
 ## 1. Pin the builds, the change, the device and the flow
@@ -36,12 +37,13 @@ Find out whether a build is slower, heavier or chattier than the one before it. 
 
 ## 3. Measure each build
 
-Run the script in [references/measure-script.md](references/measure-script.md) once per build, candidate first, each under `timeout -s TERM 15m`. It times 5 relaunches with a `kill-app` round-trip control, streams `revyl device perf` and `revyl device requests` while the flow runs, and stops the session in its `EXIT` trap.
+Run the script in [references/measure-script.md](references/measure-script.md) once per build, baseline first so every candidate run can be shown against it, each under `timeout -s TERM 15m`. It times 5 relaunches with a `kill-app` round-trip control, streams `revyl device perf` and `revyl device requests` while the flow runs, and stops the session in its `EXIT` trap.
 
-- **Relaunch time** is wall-clock: `revyl device launch --json` returns only `bundle_id` and `status` (`launched`). Compare **median launch minus median kill-app**, never raw launch times, because each session can land on a different device host with a different round trip. It is process start, not time to first frame; say so in the report.
-- **The numbers you compare** come from Revyl's finalized capture once the session has stopped: `revyl run perf <session-id> --id-kind session --json`. `partial: true` means it hasn't finalized: wait a minute and read it again. The fields are in [references/metrics.md](references/metrics.md#reading-the-numbers).
+- **Relaunch time** comes from `revyl run perf-compare` when the CLI has it (`revyl run perf-compare --help`): each launch that directly follows a kill-app in the session's report, timed between their completions on the device host, the figure the artifact shows. Without it, it is wall-clock: `revyl device launch --json` returns only `bundle_id` and `status` (`launched`), so compare **median launch minus median kill-app**, never raw launch times, because each session can land on a different device host with a different round trip. Either way it is process start, not time to first frame; say so in the report.
+- **The numbers you compare** come from Revyl's finalized capture once the session has stopped: `revyl run perf-compare --baseline <id> --candidate <id> --json` (its `candidates[]` per session, `candidate` pooled, `delta`), or `revyl run perf <session-id> --id-kind session --json` per session. `partial: true` means it hasn't finalized: wait a minute and read it again. The fields are in [references/metrics.md](references/metrics.md#reading-the-numbers).
 - **Read each step from its JSON.** A validation's verdict is `step_output.validation_result`; quote `step_output.status_reason`, or when it's empty `step_output.reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`. A non-zero exit with no `validation_result` is inconclusive. If a validation is `false`, the build didn't do the flow: don't compare its numbers.
 - **A step that ended `uncertain`** (such as `typed_text_unverified` or `click_unconfirmed`) may have worked: take a screenshot and check with a `validation` before you redo it; never count it as passed or failed.
+- **Publish as you go.** Publish the artifact once the baseline session has stopped, then push a revision after each candidate run, and while a run is long, after each batch of samples, at most one a minute ([references/report.md](references/report.md#the-artifact)).
 - **Stop is confirmed, not assumed.** `stop.json` must say `stopped: true`. `stopped: false` with `stop_requested: true` means cleanup was still running: stop once more, then `revyl device report --session-id <id> --no-steps --json` must show `session_status` `completed` or `failed`.
 
 ## 4. Compare and judge
@@ -65,4 +67,4 @@ Network: list new hosts and paths, ones that disappeared, and any request that n
 ## 5. Confirm the end and report
 
 1. Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `perf-<run-id>-` records the flow created.
-2. Report with the verdict block and table in [references/report.md](references/report.md). Artifacts stay under `.verify/perf/<run-id>/`; scripts stay out of commits unless the person asks.
+2. Push the final revision, which swaps the running badge for the verdict, and report with the verdict block and table in [references/report.md](references/report.md), linking the artifact. Run files stay under `.verify/perf/<run-id>/`; scripts stay out of commits unless the person asks.

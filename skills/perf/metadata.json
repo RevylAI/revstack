@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "organization": "Revyl",
   "date": "December 2026",
-  "abstract": "Measures one iOS or Android flow on a Revyl cloud device with the revyl CLI and compares it with a baseline build on the same device model: relaunch time net of the CLI round trip, CPU, peak memory and FPS from Revyl's finalized performance capture, and the network calls the flow makes. A metric regresses only past both a relative and an absolute threshold the person can set, and only once it reproduces. The run ends with one verdict, a table of numbers with deltas, the session links, and what wasn't measured.",
+  "abstract": "Measures one iOS or Android flow on a Revyl cloud device with the revyl CLI and compares it with a baseline build on the same device model: relaunch time net of the CLI round trip, CPU, peak memory and FPS from Revyl's finalized performance capture, and the network calls the flow makes. A metric regresses only past both a relative and an absolute threshold the person can set, and only once it reproduces. It publishes the comparison as a Revyl artifact in the person's organization once the baseline is measured, pushes a revision with running deltas after each candidate run, and ends with one verdict, the numbers with deltas, the sessions, and what wasn't measured; every number binds to read-only queries Revyl runs on the sessions, and it falls back to a self-contained HTML page when the CLI or backend can't take artifacts.",
   "references": [
     "https://docs.revyl.com",
     "https://developer.android.com/topic/performance/vitals",
