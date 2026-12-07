@@ -69,3 +69,16 @@ Every skill folder has:
 - `README.md`: a one-paragraph overview for people, a `## Structure` list of the folder's files, and `## When to use` with 3 to 5 example prompts in quotes.
 
 Lead `SKILL.md` with what invoking the skill authorizes and what it never does. Keep everything a skill needs inside its own folder; another skill's folder or this file may not be installed beside it in every host. `node scripts/check.mjs` must pass.
+
+## 7. Cutting a release
+
+A release is a tag `vX.Y.Z` on a commit on `main`. Pushing the tag runs `.github/workflows/release.yml`, which runs `node scripts/check.mjs` and then `scripts/release-tarball.sh`. It publishes a GitHub Release `vX.Y.Z` with two assets: `revstack-X.Y.Z.tar.gz` and `revstack-X.Y.Z.tar.gz.sha256`, a single sha256sum line. The revyl CLI pins that tarball by its SHA-256 and builds its revstack skills from it.
+
+1. In a pull request, set `version` in `plugin.json` and `.claude-plugin/plugin.json` to `X.Y.Z`. The release fails when the tag and `plugin.json` disagree. Merge the pull request.
+2. Tag the merge commit and push the tag: `git tag vX.Y.Z <commit> && git push origin vX.Y.Z`.
+3. Check that the Release shows both assets, and that `sha256sum -c revstack-X.Y.Z.tar.gz.sha256` passes on the downloaded tarball.
+4. Tell the revyl CLI's owners the version, so they can bump the CLI's pin.
+
+The tarball holds `LICENSE`, `VERSION` (the line `X.Y.Z`) and every committed file under `skills/<name>/`, at the root with no wrapping directory. It holds regular files only, sorted bytewise, owned by 0:0, with mode 0644 (0755 when Git tracks a file as executable) and the commit's time as mtime. It is compressed with `gzip -9n`, so the same commit always gives the same bytes. The `reproducible` CI job builds the tarball twice and compares the two. To build one locally, run `scripts/release-tarball.sh X.Y.Z` (it writes to `dist/`).
+
+Never move, delete or re-cut a published tag, and never re-upload an asset under one. A changed hash breaks every CLI build that pins it. To fix a bad release, cut the next version.
