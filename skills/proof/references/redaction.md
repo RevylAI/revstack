@@ -52,7 +52,7 @@ for t in $(awk -v d="$D" 'BEGIN { print 0, d / 2, d - 0.2 }'); do
 done
 ```
 
-Only `*.masked.*` files go into the page. Screen coordinates in the report are in screenshot pixels, so a box that fits the screenshot fits the full-size video; scale it when the clip is scaled (a 1280-pixel-wide screen in a 960-pixel clip: multiply by 0.75).
+Only `*.masked.*` files go into the page. An artifact's session media (`rv-session-image`, `rv-session-clip`) are the session's unmasked originals, shown only to people who can open its report, so they are for screenshots and spans that needed no mask; anything that needed one stays out of the artifact. Screen coordinates in the report are in screenshot pixels, so a box that fits the screenshot fits the full-size video; scale it when the clip is scaled (a 1280-pixel-wide screen in a 960-pixel clip: multiply by 0.75).
 
 ## The leak check
 
