@@ -1,6 +1,6 @@
 {
   "name": "revstack",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Slash skills for verifying on Revyl. /proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page.",
   "author": {
     "name": "Revyl",
