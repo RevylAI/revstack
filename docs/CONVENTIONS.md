@@ -58,7 +58,7 @@ Every skill ends with exactly one verdict and the session link:
 - FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: the environment doesn't run the change yet (such as `screen_ax_unsupported`), a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
 - Never fabricate a pass. Rerun at most once, with one change: every step is billed.
 - A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
-- Then the skill hands back its result page, a Revyl artifact in the person's organization or a self-contained HTML file when the CLI or backend can't take one, and adds one `Page:` line under the verdict. [revyl-artifact.md](revyl-artifact.md) is the procedure; each skill says only which rows its page adds.
+- Then the skill hands back its result page, a Revyl artifact in the person's organization (a plain page with the run's numbers as a snapshot, or a kit page with bound numbers when the backend validates), or a local HTML file when the CLI can't publish, and adds one `Page:` line under the verdict. [revyl-artifact.md](revyl-artifact.md) is the procedure; each skill says only which rows its page adds.
 
 ## 6. Writing a skill
 
