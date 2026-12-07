@@ -12,7 +12,7 @@ Every revstack skill follows these rules, so a person who has used one already k
 
 ## 2. Picking the environment
 
-Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
+Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: prefer the version it reports itself (a version or health endpoint, or the version the app shows) over a release record, which can run ahead of the rollout; map a version number to its commit through its tag or release, and run `git merge-base --is-ancestor <commit> <that commit>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no version you can map to a commit: INCONCLUSIVE; don't start a session.
 
 | The change or flow is | Target | Writes |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Pick from facts, never from a branch name, and write down exactly what ran: a co
 
 The person never names a machine, a snapshot or a session. The skill decides:
 
-- **Start signed in** with the project's session profile (`--session-profile <name>` from `.revyl/config.yaml`), or `--cookies-file` on the web. Never type a password into a step or put one in a URL; `type --text-env <VARIABLE NAME>` types a secret without printing it. With no way to sign in, check only signed-out pages, or ask the person for one.
+- **Start signed in** with the project's session profile (`--session-profile <name>` from `.revyl/config.yaml`), or `--cookies-file` on the web. Never type a password into a step or put one in a URL; `type --text-env <VARIABLE NAME>` types a secret without printing it (on web, only into a password field, so the email goes in as recorded `--text`: use a test account). With no way to sign in, check only signed-out pages, or ask the person for one.
 - **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id`); `start` fails without one. A skill that opens a private or preview origin creates a web app with the run's prefix and deletes it when it ends (`revyl app delete <id> --force --json`; without `--force` it asks for confirmation even with `--json`), so the host doesn't stay behind in the organization.
 - **Fresh when state is the question:** sign-in, sign-out, cookies, onboarding and first runs always get a fresh session.
 - **Cloud Macs that run checks** start with `revyl computer create --os macos --inference --wait --json`; without `--inference`, `validation` and `extract` are refused with `step_engine_unavailable` (`instruction` falls back to hosted). The id is `computer_session_id`.
