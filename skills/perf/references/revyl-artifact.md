@@ -11,15 +11,15 @@ After the verdict block, the skill hands back its result as one page a reviewer 
 
 ## Which form
 
-Build the plain page first, then run `revyl artifact check` on its folder. The result picks the form:
+Build the plain page first, then run `revyl artifact check --strict` on its folder. The result picks the form:
 
 | What you find | Form | Line under the verdict |
 | --- | --- | --- |
-| `check` exits 0 (`pass` or `repaired`): this backend validates pages | **Kit page**: the same page with bound queries ([below](#the-kit-page-when-the-backend-validates)) | `Page: <artifact link> (your Revyl organization)` |
+| `check --strict` exits 0 (`pass` or `repaired`): this backend validates pages | **Kit page**: the same page with bound queries ([below](#the-kit-page-when-the-backend-validates)) | `Page: <artifact link> (your Revyl organization)` |
 | `check` exits 69, `error_code` `validation_unavailable` | **Plain page**, pushed as it is | `Page: <artifact link> (your Revyl organization; a snapshot)` |
 | `revyl artifact --help` fails, or `push` fails for a reason you can't fix | **Local file**: the plain page saved as `$OUT/result.html` | `Page: <path> (local: <the reason, in a few words>)` |
 
-A `check` that rejects a kit page is never a reason to fall back: fix every error it names and check again.
+A `check` that rejects a kit page (exit 1) or degrades it (exit 2 with `--strict`) is never a reason to fall back: fix every problem it names and check again. Always pass `--strict`: without it a degraded page also exits 0, and its kit elements render with a visible marker.
 
 ## Terse by rule
 
@@ -111,7 +111,7 @@ Write the verdict word as the skill gave it (PASS, FAIL, INCONCLUSIVE, REPRODUCE
 
 ```bash
 export REVYL_AGENT="<your agent's name>"   # attributes the revision
-revyl artifact check "$OUT/artifact" --json --intent "<skill>: can this backend validate"  # exit 0 or 69 picks the form
+revyl artifact check "$OUT/artifact" --strict --json --intent "<skill>: can this backend validate"  # exit 0 or 69 picks the form; 1 or 2: fix and check again
 revyl artifact preview "$OUT/artifact" --offline --json --intent "<skill>: preview the page"  # writes .revyl-artifact-preview.html
 ```
 
@@ -119,14 +119,14 @@ Open the preview and look at it: every table rendered, every screenshot masked, 
 
 ```bash
 revyl artifact push "$OUT/artifact" --json --intent "<skill>: publish the page"   # prints artifact_id
-revyl artifact link <artifact id> --json
+revyl artifact open <artifact id> --no-open --json --intent "<skill>: print the page link"   # the link is its url
 ```
 
 Push changes nothing when Revyl refuses the frame; fix what it names and push again.
 
 ## The kit page (when the backend validates)
 
-When `check` exits 0, upgrade the same page: numbers bind to read-only queries Revyl runs as the person and freezes into the page, so they are its own record rather than a snapshot. Add `frames/$FRAME.queries.json`:
+When `check --strict` exits 0, upgrade the same page: numbers bind to read-only queries Revyl runs as the person and freezes into the page, so they are its own record rather than a snapshot. Add `frames/$FRAME.queries.json`:
 
 ```json
 {
@@ -142,7 +142,7 @@ One pair per session; name the second pair `run2`, `steps2`. `run` has the same 
 - **Pick narrowly:** never a field that holds a media link (`video_url`, `hardware_metrics_url`). Table columns are top-level fields; a dotted column passes the check but doesn't render.
 - **No screenshots, no snapshot line, no literal colours:** the session line becomes `Session <rv-value query="run" field="session_id" fmt="text"></rv-value>; screenshots and video are in its Revyl report.`, and the button becomes `<rv-action do="ask_follow_up" variant="primary">…</rv-action>`.
 
-Run `check` until it passes, `preview` without `--offline` (it binds the captured values), the leak check, then `push`, which runs the same check again.
+Run `check --strict` until it exits 0, `preview` without `--offline` (it binds the captured values), the leak check, then `push`, which checks again but refuses only a rejected page.
 
 ## The local file (last resort)
 

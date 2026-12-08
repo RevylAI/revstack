@@ -5,7 +5,7 @@
 Three forms, picked the way [revyl-artifact.md](revyl-artifact.md#which-form) says:
 
 - **Plain artifact (the default while the backend can't validate):** /proof's layout as a plain frame, numbers written from the runs' JSON with the snapshot line, the decisive screenshots as `data:image` backgrounds inside `<details>`. A clip can't go in: Revyl refuses `<video>` in a frame, so the clip stays in the session's report.
-- **Kit page (when `revyl artifact check` exits 0):** the skeleton below, numbers bound to queries.
+- **Kit page (when `revyl artifact check --strict` exits 0):** the skeleton below, numbers bound to queries.
 - **Local file (no `revyl artifact`, or a push you can't fix):** the self-contained page below, with the masked screenshots and clip inlined.
 
 Both are terse by rule: at most about 150 words of visible prose outside tables and captions, no explanatory paragraphs, every line a verdict, a check, a reason or a gap. Count before you hand it back (the snippet below). Brevity never drops evidence: every check keeps its evidence, and every gap stays in Not covered.
