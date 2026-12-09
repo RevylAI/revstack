@@ -13,8 +13,8 @@ The one command to prove a change. The agent reads the current change, plans whi
   - `plan.md` - The signals for each skill, reusing finished runs, minute estimates, and the plan block
   - `collect.md` - The CLI commands for each kind of evidence, per session type and per skill
   - `redaction.md` - What to mask, the text filter, boxing out screenshots and clips, and the leak check
-  - `page.md` - Which form, the artifact's folder, queries and skeleton, check, preview and push, the self-contained fallback, and the summary template
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `page.md` - What the proof page holds, the self-contained fallback, and the summary template
+  - `revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
 - `metadata.json` - Version and abstract
 
 ## Requirements

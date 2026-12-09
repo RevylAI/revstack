@@ -9,7 +9,7 @@ Proves the current change works the way a user would see it. The agent reads the
 ## Structure
 
 - `SKILL.md` - Working out what changed, setup, putting the change where Revyl can reach it, running the checks, the verdict, and what to do on a fail or inconclusive
-- `references/revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+- `references/revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
 
 ## When to use
 

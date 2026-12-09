@@ -14,7 +14,7 @@ Turns a bug report into a yes or no. The agent reads the report into a checkable
   - `evidence.md` - Recordings, logs, requests and the screenshot burst, per platform
   - `variations.md` - What to change in each of the three variations, and how
   - `run-script.md` - A crash-proof run script that always stops its session and deletes its records
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
 - `metadata.json` - Version and summary
 
 ## Requirements

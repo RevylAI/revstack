@@ -124,4 +124,4 @@ Cleanup: <records created and deleted, or what's left and why>
 
 Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
 
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). The verdict line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE and the claim's Actual sentence, shortened. The photos lead: the screen that shows the bug (or, when it didn't reproduce, the expected state at the same step) for each attempt that ran, captioned with the attempt and what it showed (`✗ Attempt 1 · stale name after rename`). Expected and Actual, the attempts table (attempt, what changed, shown or not), the minimal steps and the session's steps go in the `<details>`. With several sessions, one session line each; on the kit page, one pair of queries each.
+Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). The verdict line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE. Its images: the screen that shows the bug in each attempt, or the expected state at the same step when it didn't reproduce.
