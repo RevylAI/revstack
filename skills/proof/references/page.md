@@ -4,9 +4,11 @@
 
 One page for every skill /proof ran, built, masked, leak-checked and pushed by [revyl-artifact.md](revyl-artifact.md), with [redaction.md](redaction.md) for what to mask. It holds nothing but:
 
-1. **The verdict line:** the overall verdict, what was proven in 12 words or fewer, and each skill's verdict: `PASS · Web sessions follow page-opened tabs · /verify ✓ /repro ✓ /chaos ✓`.
-2. **Two to four large images** across the skills, a finding or failed check first, each with one plain caption line, such as `Closing the tab returned to its opener`.
+1. **The verdict:** the overall verdict's badge, what was proven in 12 words or fewer as the title, and a sub-line with each skill's verdict and the change: `/proof · /verify ✓ /repro ✓ /chaos ✓ · <pull request>`.
+2. **Two to four image cards** across the skills, a finding or failed check first, each with one plain caption line, such as `Closing the tab returned to its opener`.
 3. **The footer line:** `Checked with Revyl · sessions <ids> · snapshot <UTC time>`.
+
+Use the frame in [revyl-artifact.md](revyl-artifact.md#build-and-push) as it is.
 
 The plan, every check, the findings and the evidence stay in the report and the summary, not on the page.
 

@@ -61,7 +61,7 @@ Print the plan block, with one line of reason per skill, before the first billed
    - **INCONCLUSIVE** otherwise: a skill inconclusive, not installed, or not run for budget.
 
    A finding that also happens on the base, or that sits in code the change doesn't touch, is reported with its evidence but doesn't fail the change; say which and why.
-4. **Build** the page and the summary ([references/page.md](references/page.md)): the overall verdict on one line, then two to four large images across every skill /proof ran, findings first, each with one plain caption line, and a summary of 6 lines or fewer. The page is a Revyl artifact in the person's organization, built, leak-checked and pushed by [references/revyl-artifact.md](references/revyl-artifact.md); the skills /proof runs don't publish pages of their own. When the CLI has no `revyl artifact` or a push fails for a reason you can't fix, build the self-contained page instead and say why in one line.
+4. **Build** the page and the summary ([references/page.md](references/page.md)): the verdict header, then two to four image cards across every skill /proof ran, findings first, each with one plain caption line, and a summary of 6 lines or fewer. The page is a Revyl artifact in the person's organization, built, leak-checked and pushed by [references/revyl-artifact.md](references/revyl-artifact.md); the skills /proof runs don't publish pages of their own. When the CLI has no `revyl artifact` or a push fails for a reason you can't fix, build the self-contained page instead and say why in one line.
 
 ## 5. Hand it back, and post only when asked
 
