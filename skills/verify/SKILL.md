@@ -99,7 +99,7 @@ Report it like this:
 - Not covered: <anything you couldn't check, and why>
 ```
 
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the run's files under `.verify/verify/<run-id>/`. Its frame fits /verify as written: one table row per check, from each validation's JSON, and the decisive screenshot of each check inside `<details>`. On the command-line route no session ran: the rows are this machine's assertions, the page has no session or snapshot line, and the kit page doesn't apply.
+Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the run's files under `.verify/verify/<run-id>/`. It leads with one photo per check, the screen at the moment the check was proven, captioned with the check and its ✓, ✗ or ?; each validation's text, step and reason go in the `<details>`. On the command-line route no session ran: each assertion is a short line under the verdict with the command's output behind it, the page has no session or snapshot line, and the kit page doesn't apply.
 
 ## 6. On a fail or inconclusive, read the session's report
 
