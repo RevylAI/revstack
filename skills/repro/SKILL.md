@@ -124,4 +124,4 @@ Cleanup: <records created and deleted, or what's left and why>
 
 Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
 
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). The verdict line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE. Its images: the screen that shows the bug in each attempt, or the expected state at the same step when it didn't reproduce.
+Use the [result page](references/revyl-artifact.md) for REPRODUCED, NOT REPRODUCED or INCONCLUSIVE, never a verdict on the fix. Pair the trigger with the actual state and label what varied. Separate blocked attempts from negative results. Link reports by attempt, grouping attempts that shared a session.

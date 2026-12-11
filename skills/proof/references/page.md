@@ -2,19 +2,16 @@
 
 ## The page
 
-One page for every skill /proof ran, built, masked, leak-checked and pushed by [revyl-artifact.md](revyl-artifact.md), with [redaction.md](redaction.md) for what to mask. It holds nothing but:
+Use [one frame](revyl-artifact.md#build-and-push) and [redact](redaction.md) before validation. Tell one story about the change, not a stack of skill reports.
 
-1. **The verdict:** the overall verdict's badge, what was proven in 12 words or fewer as the title, and a sub-line with each skill's verdict and the change: `/proof · /verify ✓ /repro ✓ /chaos ✓ · <pull request>`.
-2. **Two to four image cards** across the skills, a finding or failed check first, each with one plain caption line, such as `Closing the tab returned to its opener`.
-3. **The footer line:** `Checked with Revyl · sessions <ids> · snapshot <UTC time>`.
-
-Use the frame in [revyl-artifact.md](revyl-artifact.md#build-and-push) as it is.
-
-The plan, every check, the findings and the evidence stay in the report and the summary, not on the page.
+1. State the overall verdict and what it covers. Flag a non-blocking exception in the byline, not as a second verdict.
+2. Lead with the image that most changes the reviewer's decision. Put the trigger, finding severity and whether it predates the change beside it. Follow with the decisive check and any counterexample. Use a single labeled pair for the same moment across builds, never a wall of thumbnails.
+3. Account for each skill in a caption or one evidence line. Keep its verdict, including “not reproduced” versus “fixed”. Name the material gap or invalid attempt; leave the complete plan and evidence index in the run folder.
+4. [Link each distinct report](revyl-artifact.md#link-the-reports) in the footer, for example **Verify**, **Shortcut rerun**, **Repro**, **Chaos**, **Smoke**. Check the full destination against the saved session before handing it back.
 
 ## The self-contained page (local file)
 
-When there is no `revyl artifact`, or a push fails for a reason you can't fix, write `$OUT/proof.html`: the same page as one file with no external requests (inline CSS with literal colours, images as `<img src="data:image/jpeg;base64,…">`, the Revyl mark as inline SVG, no scripts or fonts). A short clip, when one helps, may follow the images as a `data:video/mp4` `<video>`. Keep it under about 8 MB: shorten the clip before you drop an image.
+When publication is unavailable, write `$OUT/proof.html`: inline styles and masked images, no scripts or remote assets. Use absolute verified report links; only a reader's click leaves the file. An optional masked clip may follow as a `data:video/mp4` `<video>`. Keep the file under about 8 MB.
 
 ## The summary
 
@@ -26,9 +23,9 @@ Change: `abc1234..def5678` (<pull request>)
 Checks: /verify ✓ 4 · /chaos ✓ 4, 1 inconclusive · /repro ✓ 0 of 2 reproduced
 Findings: none
 Not covered: <the main gaps, in a few words>
-Proof: <artifact link> (your Revyl organization) · session <report_url>
+Proof: <artifact link> (your Revyl organization) · [Verify](<report_url>) · [Chaos](<report_url>)
 ```
 
-With the self-contained page, the last line is `Session: <report_url> (Revyl sign-in) · full page: proof.html`.
+Adapt the last line to the actual reports, omitting missing links. For a self-contained page, substitute `proof.html` for the artifact.
 
 When the person asks to post it, the summary is the comment. Screenshots in a comment need a public URL, which only `revyl session publish` gives, and publishing makes that session's report public: ask before you do it, and say in the comment which session is public.

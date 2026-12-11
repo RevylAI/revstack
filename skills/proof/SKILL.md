@@ -1,6 +1,6 @@
 ---
 name: proof
-description: Use on "/proof", "prove my change", "prove this PR", "proof for this PR", "/proof quick" or "/proof --only verify,chaos". The top-level prove-my-change command. It reads the current change (the branch's diff or its pull request), plans which revstack skills it needs (/verify always; /chaos, /repro, /matrix, /perf or /explore when the diff calls for them), states the plan and a device-minute budget before anything billed, runs each skill by its own instructions one session at a time (reusing finished runs of the same change), and publishes one proof page as a Revyl artifact in the person's organization (or a self-contained HTML file when the CLI or backend can't) with an overall PASS, FAIL or INCONCLUSIVE verdict, each skill's checks bound to its session reports, one Not covered list, and a short Markdown summary for the pull request. Everything is collected with the revyl CLI and redacted, and it never upgrades a verdict.
+description: Use on "/proof", "prove my change", "prove this PR", "proof for this PR", "/proof quick" or "/proof --only verify,chaos". The top-level prove-my-change command. It reads the current change (the branch's diff or its pull request), plans which revstack skills it needs (/verify always; /chaos, /repro, /matrix, /perf or /explore when the diff calls for them), states the plan and a device-minute budget before anything billed, runs each skill by its own instructions one session at a time (reusing finished runs of the same change), and publishes one proof page as a Revyl artifact in the person's organization (or a self-contained HTML file when the CLI or backend can't) with an overall PASS, FAIL or INCONCLUSIVE verdict, decisive captures, named session report links, coverage gaps, and a short Markdown summary for the pull request. Everything is collected with the revyl CLI and redacted, and it never upgrades a verdict.
 ---
 
 # /proof
@@ -61,7 +61,7 @@ Print the plan block, with one line of reason per skill, before the first billed
    - **INCONCLUSIVE** otherwise: a skill inconclusive, not installed, or not run for budget.
 
    A finding that also happens on the base, or that sits in code the change doesn't touch, is reported with its evidence but doesn't fail the change; say which and why.
-4. **Build** the page and the summary ([references/page.md](references/page.md)): the verdict header, then two to four image cards across every skill /proof ran, findings first, each with one plain caption line, and a summary of 6 lines or fewer. The page is a Revyl artifact in the person's organization, built, leak-checked and pushed by [references/revyl-artifact.md](references/revyl-artifact.md); the skills /proof runs don't publish pages of their own. When the CLI has no `revyl artifact` or a push fails for a reason you can't fix, build the self-contained page instead and say why in one line.
+4. **Build** one [proof page and summary](references/page.md) across the skills: show the exception, what held and what remains unknown, with named links to every session. Use the [shared frame and publication rules](references/revyl-artifact.md); the skills /proof runs don't publish their own pages.
 
 ## 5. Hand it back, and post only when asked
 

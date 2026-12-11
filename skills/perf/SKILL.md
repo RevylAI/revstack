@@ -67,4 +67,4 @@ Network: list new hosts and paths, ones that disappeared, and any request that n
 
 1. Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `perf-<run-id>-` records the flow created.
 2. Report with the verdict block and table in [references/report.md](references/report.md). Artifacts stay under `.verify/perf/<run-id>/`; scripts stay out of commits unless the person asks.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). Its images: the measured screen from each build's run, candidate then baseline, each captioned with its headline metric and that it was measured on this machine.
+3. Lead the [result page](references/revyl-artifact.md) with the decisive metric in `measure`: baseline → candidate, units, delta and threshold from the saved comparison. Label local measurements. Use `rv-chart` only for a real query-backed series; a screenshot identifies the measured step, not its speed. Link baseline and candidate sessions by build and attempt.

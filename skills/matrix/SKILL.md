@@ -76,4 +76,4 @@ If the **baseline** fails, stop: the remaining cells can't tell you anything abo
 
 1. Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `matrix-<run-id>-` records the flow created.
 2. Report with the verdict block and the grid in [references/report.md](references/report.md), and attach the decisive screenshot of every failed cell. Artifacts stay under `.verify/matrix/<run-id>/`; scripts stay out of commits unless the person asks.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). Its images: the failed cells' screens at the same step, captioned with the cell and setting, or the baseline cell when none failed.
+3. Build a [matched pair](references/revyl-artifact.md) at the same step: the failing or most informative variant and its baseline. Keep crops at comparable scale, label device and setting, say where the difference is. Stack on narrow screens. Link every cell's report by setting, even cells not pictured.
