@@ -99,7 +99,7 @@ Report it like this:
 - Not covered: <anything you couldn't check, and why>
 ```
 
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the run's files under `.verify/verify/<run-id>/`. It leads with one photo per check, the screen at the moment the check was proven, captioned with the check and its ✓, ✗ or ?; each validation's text, step and reason go in the `<details>`. On the command-line route no session ran: each assertion is a short line under the verdict with the command's output behind it, the page has no session or snapshot line, and the kit page doesn't apply.
+Build the [result page](references/revyl-artifact.md) under `.verify/verify/<run-id>/`. Lead with the first failure or gap. Tie each check to its validation step and a readable crop or exact output; one capture can support several labeled checks. Link the original session and each rerun separately. CLI only: one assertion and observed result per line, no session links.
 
 ## 6. On a fail or inconclusive, read the session's report
 

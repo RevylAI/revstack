@@ -14,7 +14,7 @@ Maps an app build and finds where it breaks without anyone writing a test. The a
   - `reading-results.md` - The commands and JSON fields that describe what the explorer found, and the filter that strips signed links
   - `classify.md` - How to tell a crash, a dead end, an unreachable screen and a suspicious state apart, and how to confirm a crash
   - `report.md` - The verdict block and the findings table
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
 - `metadata.json` - Version and abstract
 
 ## When to use

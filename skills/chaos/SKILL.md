@@ -121,7 +121,7 @@ The verdict:
 
 1. Confirm the cleanup deleted every prefixed record and the run's web app, every run you started is terminal, and the session ended: `revyl device report --session-id <id> --json` reads it without opening anything.
 2. Report with the verdict block and findings table in [references/report.md](references/report.md), and attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`, which is gitignored.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). It leads with photos: each finding's proving screen first, captioned with its id, severity and what happened (`✗ F1 S2 · two rows from one click`), then the baseline and the probes that held, up to the page's 3 to 6. With no findings, one line `No findings.` under the photos. Every probe, its result and the findings table (finding, severity, probe, what happened, the step that shows it) go in the `<details>`. On the kit page, finding ids and severities in captions and rows carry `inline-reason`, and the probes become the bound table of validations.
+3. Build the [result page](references/revyl-artifact.md) around the worst exception. Put its trigger, severity and observed server outcome beside the crop; a minor finding need not mean FAIL. Contrast with a probe that held. Label session links by probe, smoke run or confirmation.
 
 List what the CLI can't do yet under "Not covered" (offline, a return to the first tab, hover, file pickers and more; see [references/harness.md](references/harness.md)), and don't reach for another tool to fake it.
 

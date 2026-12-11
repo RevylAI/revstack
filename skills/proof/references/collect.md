@@ -57,10 +57,10 @@ A test or workflow run's task id works with `revyl session download <task-id>`, 
 
 | Run | Where its evidence is | Sessions to collect |
 | --- | --- | --- |
-| /verify | Its verdict block, and the screenshots and validation JSON under `.verify/` | Its one session |
+| /verify | Its verdict block, and the screenshots and validation JSON under `.verify/` | Original and reruns; none for CLI-only checks |
 | /chaos | `.verify/chaos/<run-id>/`: probes, findings table, reruns | Every session, including each finding's rerun; `N of M` comes from the original run plus its reruns |
 | /repro | `.verify/repro/<run-id>/`: attempts and variations | Every attempt; `N of M` is how many attempts reproduced |
-| /matrix | `.verify/matrix/<run-id>/<cell>/` | One session per cell; the page shows one row per cell |
+| /matrix | `.verify/matrix/<run-id>/<cell>/` | Link each cell by its device and setting |
 | /perf | `.verify/perf/<run-id>/` | The baseline's and the candidate's; the numbers come from its comparison table and the reports it saved |
 | /explore | `.verify/explore/<run-id>/` | The exploration's sessions and any crash confirmation |
 
