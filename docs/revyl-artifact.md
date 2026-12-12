@@ -1,196 +1,170 @@
-# The result page: a Revyl artifact
+# The Revyl print editions
 
-<!-- Shared by every revstack skill. The source is docs/revyl-artifact.md in the revstack repository; scripts/sync-shared.mjs copies it into each skill's references/, so edit the source, not a copy. -->
+<!-- Shared by every revstack skill. Edit docs/revyl-artifact.md, then run node scripts/sync-shared.mjs. -->
 
-After the verdict block, the skill hands back its result as one page a reviewer can open in Revyl: an artifact in the person's organization, built from what the `revyl` CLI returned. The verdict block in the reply stays exactly as the skill writes it; the page adds one line under it.
+After cleanup, return `Page: <link> (your Revyl organization)` under the verdict. Skip for Markdown only or when /proof collects this run. Never post elsewhere.
 
-## When
+## Compose
 
-- **By default,** once the run has a verdict and every session it started has ended. Skip the page when the person asks for the Markdown only, and when /proof runs the skill: /proof builds one page for every skill it ran.
-- **It publishes inside the person's organization.** Every member can open the link, nobody outside it can, and there is no public link. Publishing is the only write: the page never posts anywhere, and a later run pushes a new revision of the same folder rather than a new artifact.
+Keep `@@VERDICT@@` exact. Say what happened in `@@TITLE@@`; optionally emphasize a few words with `<em>`. In `@@RESULT@@`, explain the action and its consequence in plain language. Lead with what passed, what broke or what blocked the check, not an unrelated finding. No slogans, internal codes or skill-by-skill recap.
 
-## Which form
+Show one decisive observation in the first 400 px. Use a readable photo of the relevant state, or two in `.pair` for a transition or comparison. Label them by action in reading order. Never filter or decorate the capture. Use measured results instead when a screenshot can't prove the claim.
 
-Build the plain page first, then run `revyl artifact check --strict` on its folder. The result picks the form:
+Resolve the validation's `actions[].screenshot_reference` from `revyl device report --session-id <id> --json` with `revyl agent evidence <reference> --json`. Fetch `download_url` immediately and discard the URL. Or use the run's immediate screenshot. Check session and step.
 
-| What you find | Form | Line under the verdict |
-| --- | --- | --- |
-| `check --strict` exits 0 (`pass` or `repaired`): this backend validates pages | **Kit page**: the same page with bound queries ([below](#the-kit-page-when-the-backend-validates)) | `Page: <artifact link> (your Revyl organization)` |
-| `check` exits 69, `error_code` `validation_unavailable` | **Plain page**, pushed as it is | `Page: <artifact link> (your Revyl organization; a snapshot)` |
-| `revyl artifact --help` fails, or `push` fails for a reason you can't fix | **Local file**: the plain page saved as `$OUT/result.html` | `Page: <path> (local: <the reason, in a few words>)` |
+## Link the reports
 
-A `check` that rejects a kit page (exit 1) or degrades it (exit 2 with `--strict`) is never a reason to fall back, except when the kit can't show the page's photos ([below](#the-kit-page-when-the-backend-validates)): fix every problem it names and check again. Always pass `--strict`: without it a degraded page also exits 0, and its kit elements render with a visible marker.
+Use only CLI `report_url`: configured HTTPS Revyl app origin plus `/sessions/report?sessionId=<full session UUID>` matching the source session. No credentials, fragments, extra parameters, viewer or share links. Use the exact path and query in the frame.
 
-## Photos first, few words
+Give only the run behind the main evidence a **View session** card. In `@@NOTES@@` state material limits; put separate issues, retries and supporting reports under **More sessions**. Explain each briefly. Link each session once. No sessions? Omit navigation. Unverified destination? Omit that link and say why.
 
-A reviewer sees what happened before reading anything.
+Use verified absolute links locally and in the reply. If a host rejects links, remove the controls. Never make sessions public.
 
-- **Order:** the verdict on one line; straight under it, a grid of the 3 to 6 most telling screenshots, each captioned with the check it proves; one short line for each check that has no photo; at most one short `Not covered:` line; the follow-up button. Everything else goes in one collapsed `<details>` at the end: the checks table with step numbers, the skill's own rows, skipped work, the session ids, their live reports and the snapshot line. The Revyl footer closes the page.
-- **Captions are the checks:** 8 words or fewer, starting with ✓ (held), ✗ (failed) or ? (inconclusive), such as `✓ New tab is active` or `✗ F1 S2 · two rows from one click`. A check proven by CLI output rather than a screen (an exit code, a help string, a request count) gets a short line under the grid: `✓ Help states the close rule (CLI output)`.
-- **About 40 words of visible text** outside captions and `<details>`. No paragraphs. Cut words, never evidence: every visible ✓ or ✗ has a photo or CLI output behind it, and every gap is in the `Not covered:` line or the `<details>`.
+## Mask, then check for leaks
+
+Before **check** or handoff, open every image. Mask emails, credentials, private hosts, signed links and other people's data. Escape text and attributes. Set `PRIVATE_HOST` when applicable. Any hit stops publication.
 
 ```bash
-python3 - "$PAGE" <<'PY'
-import re, sys
-s = open(sys.argv[1]).read()
-for tag in ("style", "table", "rv-table", "details", "figcaption", "footer", "title"):
-    s = re.sub(rf"<{tag}\b.*?</{tag}>", " ", s, flags=re.S)
-print(len(re.sub(r"<[^>]+>", " ", s).split()), "words of visible text outside captions and details (budget about 40)")
-PY
-```
-
-## The folder
-
-Under the run's own folder (`$OUT`, such as `.verify/<skill>/<run-id>`):
-
-```
-$OUT/artifact/
-  manifest.json            {"title": "<one plain phrase>", "frames": [{"id": "<frame id>", "title": "Result"}]}
-  frames/<frame id>.html   the page: body content and one <style> block, no <html>, <head> or <body>
-```
-
-The frame id is a new UUID (`FRAME=$(python3 -c 'import uuid; print(uuid.uuid4())')`): `push` refuses one that isn't.
-
-## The plain page
-
-Revyl renders every frame inside its own page shell, so a plain page already gets Revyl's fonts, colours and light and dark mode. Style with the shell's `var(--rv-*)` tokens, never literal colours, and the page reads as Revyl's own.
-
-### Evidence comes from the CLI
-
-- **Numbers are a snapshot.** Write them from the JSON the run saved: `revyl device report --session-id <id> --json` gives `validations_passed`, `total_validations`, `duration_seconds`, `platform`, `session_status`, `report_url` and `steps[]` (`execution_order`, `step_type`, `step_description`, `effective_status`, `status_reason`); each `revyl device validation` JSON gives its verdict and reason. Never type a number you didn't read from a file the run saved.
-- **Say it's a snapshot:** `Snapshot taken <UTC time> from session <session id>.` The session's live report stays in Revyl: write its `report_url` as text in `<code>`.
-- **Pick 3 to 6 photos.** For each check about the change, take the screen at the moment it is proven: after the action, before anything else changes it. That is its validation step's screenshot (`revyl device report --session-id <id> --json` gives each step's `actions[].screenshot_reference`, taken before the validation runs; `revyl agent evidence <reference> --json` resolves it to a `download_url` to fetch at once, and the link itself is never kept), or a `revyl device screenshot --out` (`revyl computer screenshot`) taken as the very next command after the action. Put a failed check or a finding first, then the passing checks the change is about. Skip setup screens and near-duplicates. Mask every photo (see the leak check).
-- **Size them for a frame about 1000 pixels wide,** two photos to a row: fit each inside 960 by 960 pixels and compress it as JPEG (WebP is smaller where your `ffmpeg` has `libwebp`). Set each photo's `aspect-ratio` to its own width and height.
-
-```bash
-ffmpeg -loglevel error -y -i "$OUT/check-1.masked.png" \
-  -vf "scale='min(960,iw)':'min(960,ih)':force_original_aspect_ratio=decrease" -q:v 5 "$OUT/check-1.jpg"
-ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$OUT/check-1.jpg"   # its aspect-ratio
-printf 'data:image/jpeg;base64,'; base64 < "$OUT/check-1.jpg" | tr -d '\n'
-```
-
-- **Each frame stays under 1 MiB** (`wc -c < "$OUT/artifact/frames/$FRAME.html"`). Over it, scale the photos to 720 pixels or use `-q:v 8` first. If they still don't fit, move the later photos into a second frame (a second entry in `manifest.json`, titled `More photos`, with the same grid and captions), never drop a check's photo.
-
-### What a plain frame may hold
-
-Revyl checks every frame on push, validator or not, and refuses the whole push (`unsafe_html`, `frame_too_large`) when one breaks a rule:
-
-| Allowed | Refused |
-| --- | --- |
-| Text, headings, lists, tables, `<details>`, `<code>`, inline `<svg>` | `<img>`, `<picture>`, `<video>`, `<audio>`, `<script>`, `<iframe>`, `<form>`, `<link>`, `<meta>` |
-| One `<style>` block and `style` attributes with `var(--rv-*)` tokens | `@import`, and any `url()` that isn't a `data:image` URI |
-| `url(data:image/…)` backgrounds | `src` or `href` other than `#fragment` or `data:image`, so no links out |
-| `<button data-rv-action="ask_follow_up">`: Revyl shows it where it can run it | `on…` event handlers; frames over 1 MiB |
-
-While the backend can't validate, the CLI also refuses kit elements (`<rv-…>`) and `queries.json` files: those belong to the kit page.
-
-### The frame
-
-`frames/$FRAME.html`, the shape every skill starts from:
-
-```html
-<style>
-.verdict { font-size: var(--rv-text-lg); font-weight: 600; margin: 0 0 var(--rv-space-3); }
-.pass { color: var(--rv-status-complete); } .fail { color: var(--rv-status-danger); } .inconclusive { color: var(--rv-status-pending); }
-.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: var(--rv-space-3); }
-figure { margin: 0; } figcaption { margin-top: var(--rv-space-1); font-size: var(--rv-text-sm); }
-.shot { width: 100%; background: center / contain no-repeat var(--rv-surface-muted); border: 1px solid var(--rv-border); border-radius: var(--rv-radius-md); }
-.line { margin: var(--rv-space-2) 0; font-size: var(--rv-text-sm); } .muted { color: var(--rv-text-muted); }
-table { border-collapse: collapse; width: 100%; margin: var(--rv-space-3) 0; font-size: var(--rv-text-sm); }
-th, td { text-align: left; padding: var(--rv-space-2) var(--rv-space-3); border-bottom: 1px solid var(--rv-border); vertical-align: top; }
-th { color: var(--rv-text-muted); font-weight: 500; }
-details { margin: var(--rv-space-3) 0; } summary { cursor: pointer; color: var(--rv-text-muted); font-size: var(--rv-text-sm); }
-button[data-rv-action] { margin-top: var(--rv-space-3); padding: 6px 12px; font: inherit; color: var(--rv-text); background: var(--rv-surface-muted); border: 1px solid var(--rv-border); border-radius: 999px; cursor: pointer; }
-footer { margin-top: var(--rv-space-5); color: var(--rv-text-muted); font-size: var(--rv-text-xs); display: flex; gap: 6px; align-items: center; }
-</style>
-<p class="verdict"><span class="pass">PASS</span> · <what was checked, 10 words or fewer></p>
-<div class="photos">
-<figure><div class="shot" role="img" aria-label="<what the screenshot shows>" style="aspect-ratio: 960 / 600; background-image: url(data:image/jpeg;base64,…)"></div><figcaption>✓ <what it proves, 8 words or fewer></figcaption></figure>
-</div>
-<p class="line">✓ <a check with no photo> (CLI output)</p>
-<p class="line muted">Not covered: <the main gaps, a few words></p>
-<button data-rv-action="ask_follow_up"><the reader's next question></button>
-<details><summary>Checks and sessions</summary>
-<table><tr><th>Step</th><th>Check</th><th>Status</th></tr>
-<tr><td>6</td><td><the validation's text></td><td>passed</td></tr></table>
-<p class="muted">Session <code><session id></code> · live report <code><report_url></code></p>
-<p class="muted">Snapshot taken <UTC time> from session <session id>.</p>
-</details>
-<footer><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="14" height="14" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#252041"/><g fill="#DDD7FF"><path d="M219 117 80 256l139 139 37-37-102-102 102-102z"/><path d="m293 117 139 139-139 139-37-37 102-102-102-102z"/><path d="m256 191 65 65-65 65-65-65z"/></g></svg>Checked with Revyl</footer>
-```
-
-Write the verdict word as the skill gave it (PASS, FAIL, INCONCLUSIVE, REPRODUCED, NOT REPRODUCED) with its class. Each skill's SKILL.md says which photos it leads with and which of its own rows, such as findings or cells, go in the `<details>`. The footer mark is Revyl's logo; keep its paths and colours as they are.
-
-### Preview and publish
-
-```bash
-export REVYL_AGENT="<your agent's name>"   # attributes the revision
-revyl artifact check "$OUT/artifact" --strict --json --intent "<skill>: can this backend validate"  # exit 0 or 69 picks the form; 1 or 2: fix and check again
-revyl artifact preview "$OUT/artifact" --offline --json --intent "<skill>: preview the page"  # writes .revyl-artifact-preview.html
-```
-
-Open the preview and look at it: the photos lead, each caption matches its photo, every screenshot is masked, nothing is cut off. Run the leak check below on the folder. Then publish and print the link:
-
-```bash
-revyl artifact push "$OUT/artifact" --json --intent "<skill>: publish the page"   # prints artifact_id
-revyl artifact open <artifact id> --no-open --json --intent "<skill>: print the page link"   # the link is its url
-```
-
-Push changes nothing when Revyl refuses the frame; fix what it names and push again.
-
-## The kit page (when the backend validates)
-
-When `check --strict` exits 0, upgrade the same page: numbers bind to read-only queries Revyl runs as the person and freezes into the page, so they are its own record rather than a snapshot. Add `frames/$FRAME.queries.json`:
-
-```json
-{
-  "run": {"tool": "reports.inspect", "arguments": {"reference_id": "<session id>", "id_kind": "session", "section": "overview"}, "pick": "items.0.value"},
-  "steps": {"tool": "sessions.report", "arguments": {"session_id": "<session id>"}, "pick": "steps"}
-}
-```
-
-One pair per session; name the second pair `run2`, `steps2`. `run` has the same fields as the device report's top level; `steps` one row per step. For anything else, learn the shape with `revyl tools describe <tool> --json` and `revyl tools call <tool> -`, and bind only fields you saw. Then change the frame:
-
-- **Every number binds:** `<rv-value query="run" field="validations_passed"></rv-value>`, `fmt="duration"` for `duration_seconds`, `fmt="text"` for text; the checks table in the `<details>` becomes `<rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>`. A number only this machine measured goes in an element with `inline-reason="<where it was measured>"`, never in the verdict line.
-- **Identifiers with digits** (a pull request number, a finding id such as F1, a severity such as S2) go in an element with `inline-reason="…"`.
-- **Pick narrowly:** never a field that holds a media link (`video_url`, `hardware_metrics_url`). Table columns are top-level fields; a dotted column passes the check but doesn't render.
-- **Photos still lead:** the same verdict line, then the same grid with an `<rv-screen ev="<evidence id>" size="fill" caption="✓ New tab is active"></rv-screen>` per photo, using the validation step's `screenshot_reference` as its evidence id, and the checks table inside the `<details>`. When `check --strict` refuses those ids (`invalid_evidence_id`, `missing_evidence`) and no evidence id it accepts shows the same screens, publish the plain page instead: a page without its photos is no upgrade, and this is the one refusal that falls back.
-- **No snapshot line, no literal colours:** the session line in the `<details>` becomes `Session <rv-value query="run" field="session_id" fmt="text"></rv-value>`, and the button becomes `<rv-action do="ask_follow_up" variant="primary">…</rv-action>`.
-
-Run `check --strict` until it exits 0, `preview` without `--offline` (it binds the captured values), the leak check, then `push`, which checks again but refuses only a rejected page.
-
-## The local file (last resort)
-
-`$OUT/result.html`: the plain frame, photos first as written, without its follow-up button, inside a page that defines the tokens it uses, so it opens anywhere with no requests:
-
-```html
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><title></title>
-<style>
-:root { --rv-text: #17151f; --rv-text-muted: #6b6878; --rv-border: #e4e2ea; --rv-surface-muted: #f4f3f7; --rv-status-complete: #0a7d3b; --rv-status-danger: #b42318; --rv-status-pending: #8a6100;
-  --rv-space-1: 4px; --rv-space-2: 8px; --rv-space-3: 12px; --rv-space-5: 24px; --rv-radius-md: 8px; --rv-text-xs: 12px; --rv-text-sm: 13px; --rv-text-lg: 18px; }
-@media (prefers-color-scheme: dark) { :root { --rv-text: #eeedf2; --rv-text-muted: #9c99a8; --rv-border: #2c2a35; --rv-surface-muted: #1d1c23; } body { background: #111015; } }
-body { font: 15px/1.5 system-ui, sans-serif; color: var(--rv-text); max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
-</style></head><body>
-<!-- the frame's HTML, unchanged -->
-</body></html>
-```
-
-## The leak check
-
-A page gets forwarded. Before anything leaves this machine, mask what doesn't belong on it: emails, tokens and keys, sign-in or signed links (any `download_url`, any URL with `token=`, `code=`, `sig=`, `Signature=` or `Expires=`), private preview hosts, and customer data that isn't the run's own prefixed test data. The session's `report_url` stays: only members of its organization can open it. Open every screenshot you embed, and box out an email, a URL bar with a private host, or a token, with `ffmpeg -vf "drawbox=x=…:y=…:w=…:h=…:color=black:t=fill"`.
-
-Then run this on the folder and the local file. Any hit stops the push and the hand-off until it's fixed:
-
-```bash
-for f in "$OUT/result.html" "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT/artifact/.revyl-artifact-preview.html"; do
+ffmpeg -i shot.png -vf "drawbox=x=X:y=Y:w=W:h=H:color=black:t=fill,crop=W:H:X:Y,scale='min(1440,iw)':-2" -q:v 3 masked.jpg
+for f in "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT"/artifact/.revyl-artifact-preview.html "$OUT"/{result,proof}.html; do
   [ -f "$f" ] || continue
-  sed -E 's#data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+#data:…#g' "$f" | grep -n -E \
-    -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
-    -e 'X-Amz-|Signature=|[?&](token|code|sig|Expires)=' \
+  sed -E 's#data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+#data:…#g' "$f" | grep -qiE \
+    -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -e 'X-Amz-|Signature=|[?&](token|code|sig|Expires|key)=' \
     -e 'eyJ[A-Za-z0-9_-]{8,}\.' -e '(^|[^A-Za-z0-9_])(sk|ghp|gho|rvl|pk)_[A-Za-z0-9]{16,}' \
-    -e 's3\.amazonaws\.com|storage\.googleapis\.com|cloudfront\.net' \
-    ${PRIVATE_HOST:+-e "$PRIVATE_HOST"} && echo "LEAK in $f"
+    -e 's3\.amazonaws\.com|storage\.googleapis\.com|cloudfront\.net' ${PRIVATE_HOST:+-e "$PRIVATE_HOST"} && echo "LEAK in $f"
 done
 ```
 
-Set `PRIVATE_HOST` to the target's hostname when it isn't public.
+## Build and push
+
+In `$OUT/artifact/` use `manifest.json` with `{"title":"<plain phrase>","frames":[{"id":"<new UUID>","title":"Result"}]}` and `frames/<id>.html` under 1 MiB. Copy the frame template below. Set `@@SKILL@@` to this skill's folder name. Base64-encode its `references/edition.webp` and `references/paper.webp` without newlines into `@@ART@@` and `@@PAPER@@`. Never use README images or fetch art. Missing assets? Use plain single-column HTML without the print stylesheet.
+
+Fill `@@EVIDENCE@@`, `@@SESSION@@` and `@@NOTES@@` respectively from these examples. Mount width is crop width plus 14 px. Omit empty sections. Escape dynamic values. For safe, verified Atlas originals use `rv-screen`, `rv-zoom` or `rv-compare`; consult `revyl skill show artifacts --reference <element>` for bindings.
+
+```html
+<figure>
+  <div class="mount" style="max-width:{mountWidth}px">
+    <div class="image" role="img" aria-label="{visible evidence}" style="aspect-ratio:{width}/{height};background-image:url(data:image/jpeg;base64,{bytes})"></div>
+  </div>
+  <figcaption>{action or state}</figcaption>
+</figure>
+
+<a class="session" href="{verified primary path and query}"><span>View session</span></a>
+
+<p>{material limitation}</p>
+<details>
+  <summary>More sessions ({count})</summary>
+  <p><a href="{verified supporting path and query}">{purpose}</a> — {outcome or gap}</p>
+</details>
+```
+
+Frame template:
+
+```html
+<style>
+body { margin:0; padding:0; max-width:none }
+.edition {
+  --paper:url(data:image/webp;base64,@@PAPER@@);
+  --art:url(data:image/webp;base64,@@ART@@);
+  --ink:color-mix(in srgb,var(--rv-series-2) 62%,var(--rv-text));
+  --rule:color-mix(in srgb,var(--rv-text) 32%,transparent);
+  --space:clamp(20px,4vw,52px);
+  isolation:isolate; max-width:1080px; margin:auto; padding:0 var(--space); color:var(--rv-text); background:var(--paper) repeat;
+  font:400 16px/1.45 var(--rv-font-sans); overflow-wrap:anywhere;
+}
+.edition,.edition * { box-sizing:border-box; min-width:0 }
+.edition p,.edition figure { margin:0 }
+.edition .mast,.edition .brand,.edition .verdict { display:flex; align-items:center; gap:8px }
+.edition .mast { justify-content:space-between; padding:18px 0; border-bottom:1px solid }
+.edition .brand { font:600 22px/1 var(--rv-font-display); letter-spacing:-.04em }
+.edition .brand i { font:italic 22px/1 Georgia,serif }
+.edition .verdict { font:600 var(--rv-text-sm)/1.4 var(--rv-font-mono) }
+.edition .verdict:before { content:""; width:8px; height:8px; background:currentColor; transform:rotate(45deg) }
+.edition .story {
+  display:grid; margin-right:calc(-1 * var(--space)); grid-template-columns:minmax(0,62%) minmax(0,1fr);
+  grid-template-areas:"answer art" "evidence art"; column-gap:var(--space);
+}
+.edition .answer { grid-area:answer; padding:var(--space) 0 24px }
+.edition h1 { margin:0; color:inherit; font:600 clamp(40px,5.9vw,64px)/1 var(--rv-font-display); letter-spacing:-.055em; text-wrap:balance }
+.edition h1 em { font:italic 1.06em/.96 Georgia,serif; letter-spacing:-.05em }
+.edition .answer p { margin-top:16px; font-size:clamp(18px,2.1vw,24px); line-height:1.35; text-wrap:pretty }
+.edition .print { grid-area:art; background:var(--art) left center/100% auto no-repeat; mix-blend-mode:multiply }
+.edition .evidence { grid-area:evidence; padding-bottom:var(--space) }
+.edition .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
+.edition .mount { width:100%; padding:5px 9px 9px 5px; position:relative; isolation:isolate }
+.edition .mount:before,.edition .mount:after { content:""; position:absolute }
+.edition .mount:before { inset:0 4px 4px 0; background:var(--ink); z-index:-1 }
+.edition .mount:after { inset:4px 0 0 4px; border:1px solid var(--ink); z-index:-2 }
+.edition .image { width:100%; background:center/contain no-repeat }
+.edition figcaption { padding-top:6px; font:500 var(--rv-text-md)/1.4 var(--rv-font-sans) }
+.edition .session {
+  display:inline-grid; align-items:center; grid-template-columns:1fr 48px;
+  margin-top:24px; background:var(--ink); color:var(--rv-bg); text-decoration:none;
+  font:600 18px/1.2 var(--rv-font-display);
+  clip-path:polygon(0 0,calc(100% - 53px) 0,calc(100% - 48px) 5px,calc(100% - 43px) 0,100% 0,100% 100%,calc(100% - 43px) 100%,calc(100% - 48px) calc(100% - 5px),calc(100% - 53px) 100%,0 100%);
+}
+.edition .session span { padding:16px 22px }
+.edition .session:after { content:"↗" / ""; display:grid; place-items:center; align-self:stretch; margin:6px 0; border-left:1px dashed; font:400 24px/1 Arial,sans-serif }
+.edition .session:hover { text-decoration:underline; text-underline-offset:4px }
+.edition :is(a,summary):focus-visible { outline:2px solid currentColor; outline-offset:3px }
+.edition .session:focus-visible { outline-offset:-5px }
+.edition .notes { border-top:1px solid var(--rule); padding:10px 0; font:400 var(--rv-text-md)/1.5 var(--rv-font-sans) }
+.edition .notes>p { padding:8px 0 }
+.edition .notes p { max-width:78ch }
+.edition summary { width:fit-content; cursor:pointer; padding:12px 0; font-weight:600 }
+.edition .notes a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; font-weight:600 }
+.edition details p { padding:8px 0 }
+.edition .measure { font:600 34px/1.1 var(--rv-font-display) }
+.edition.chaos,.edition.verify,.edition.explore { --ink:color-mix(in srgb,var(--rv-status-danger) 56%,var(--rv-text)) }
+.edition.repro,.edition.matrix { --ink:color-mix(in srgb,var(--rv-link) 58%,var(--rv-text)) }
+.edition.perf { --ink:var(--rv-series-5) }
+.edition.chaos .print { background-size:cover; background-position:center; clip-path:polygon(26% 0,100% 0,100% 100%,0 100%) }
+.edition.verify .print,.edition.explore .print { background-position:center; background-size:cover }
+.edition.repro .print { clip-path:circle(45%); aspect-ratio:1; align-self:center; background-size:cover; background-position:center }
+.edition.matrix .print,.edition.perf .print { align-self:center; aspect-ratio:1; background-size:cover }
+.rv-dark .edition,.dark .edition { background-color:var(--rv-bg); background-blend-mode:multiply }
+.rv-dark .edition .print,.dark .edition .print { mix-blend-mode:normal }
+:is(.rv-dark,.dark) .edition:is(.proof,.verify) .print { filter:invert(1) hue-rotate(180deg); mix-blend-mode:screen }
+@media(max-width:760px) {
+  .edition .story { grid-template-columns:minmax(0,70%) minmax(0,1fr); grid-template-areas:"answer art" "evidence evidence"; column-gap:10px }
+  .edition .evidence { padding-right:var(--space) }
+  .edition .mast { padding:16px 0 }
+  .edition .brand,.edition .brand i { font-size:19px }
+  .edition .answer { padding:24px 0 20px }
+  .edition h1 { font-size:clamp(31px,7.6vw,48px) }
+  .edition .answer p { margin-top:12px; font-size:17px }
+  .edition .print { margin-block:12px; background-size:cover }
+  .edition .pair { gap:16px }
+}
+@media(max-width:500px) {
+  .edition .pair { grid-template-columns:1fr }
+  .edition .session { margin-top:20px }
+}
+</style>
+<article class="edition @@SKILL@@">
+  <header class="mast">
+    <div class="brand"><svg width="28" height="24" viewBox="64 64 384 384" fill="currentColor" aria-hidden="true"><path d="M219 117 80 256l139 139 37-37-102-102 102-102zM293 117l139 139-139 139-37-37 102-102-102-102zM256 191l65 65-65 65-65-65z"/></svg>Revyl <i>/@@SKILL@@</i></div>
+    <span class="verdict">@@VERDICT@@</span>
+  </header>
+  <div class="story">
+    <div class="answer"><h1>@@TITLE@@</h1><p>@@RESULT@@</p></div>
+    <div class="evidence">@@EVIDENCE@@@@SESSION@@</div>
+    <div class="print" aria-hidden="true"></div>
+  </div>
+  <div class="notes">@@NOTES@@</div>
+</article>
+```
+
+```bash
+revyl artifact check "$OUT/artifact" --strict --json --intent "validate result"
+revyl artifact preview "$OUT/artifact" --offline --json --intent "inspect result"
+```
+
+Fix rejections and warnings. Exit 69 (`validation_unavailable`): use plain HTML without kit elements or queries. Inspect narrow/wide, light/dark and scan again. Offline previews lack host navigation and live captures. Check each link against its report. Only publish when authorized.
+
+```bash
+revyl artifact push "$OUT/artifact" --json --intent "publish result"
+revyl artifact open <artifact_id> --no-open --json --intent "get page URL"
+```
+
+Reuse the folder for revisions. If unavailable, wrap the plain frame in standalone HTML with local colour and type defaults. Return `Page: $OUT/result.html (local: <why>)` instead.
