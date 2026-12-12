@@ -99,7 +99,7 @@ Report it like this:
 - Not covered: <anything you couldn't check, and why>
 ```
 
-Build the [result page](references/revyl-artifact.md) under `.verify/verify/<run-id>/`. Lead with the first failure or gap. Tie each check to its validation step and a readable crop or exact output; one capture can support several labeled checks. Link the original session and each rerun separately. CLI only: one assertion and observed result per line, no session links.
+Build the [verify print](references/revyl-artifact.md) under `.verify/verify/<run-id>/`. Put the decisive check beside the marked flower, the next detail across the foot. Lead with failures or gaps. Tie each check to its validation step and readable crop or exact output. Link original and reruns separately. CLI only: one assertion and observed result per line, no session links.
 
 ## 6. On a fail or inconclusive, read the session's report
 

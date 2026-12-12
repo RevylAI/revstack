@@ -15,6 +15,7 @@ Maps an app build and finds where it breaks without anyone writing a test. The a
   - `classify.md` - How to tell a crash, a dead end, an unreachable screen and a suspicious state apart, and how to confirm a crash
   - `report.md` - The verdict block and the findings table
   - `revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
+  - [Illustration](references/edition.webp) and [paper texture](references/paper.webp) - Original artwork for this skill’s result page
 - `metadata.json` - Version and abstract
 
 ## When to use

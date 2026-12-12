@@ -14,6 +14,7 @@ Runs one mobile flow across the devices and settings your users actually have, a
   - `cell-script.md` - The script that runs one cell, how to read each step's JSON, and saved-test cells
   - `report.md` - The verdict block and the per-cell grid
   - `revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
+  - [Illustration](references/edition.webp) and [paper texture](references/paper.webp) - Original artwork for this skill’s result page
 - `metadata.json` - Version and abstract
 
 ## When to use

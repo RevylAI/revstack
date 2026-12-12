@@ -1,4 +1,4 @@
-# The result page
+# The Revyl print editions
 
 <!-- Shared by every revstack skill. Edit docs/revyl-artifact.md, then run node scripts/sync-shared.mjs. -->
 
@@ -6,9 +6,9 @@ After cleanup, return `Page: <link> (your Revyl organization)` under the verdict
 
 ## Compose
 
-One answer, then the evidence. Keep the exact verdict. Distinguish a pass with a finding from a failed check; name gaps, retries and inconclusive attempts. Use `held`, `broken` or `uncertain` for status, never colour alone. For neutral observations omit the status class.
+Keep `@@VERDICT@@` exact. Give `@@TITLE@@` a short outcome with one phrase in `<em>`. Name the run and material gaps in `@@SOURCE@@`. Distinguish findings from failures; preserve retries and inconclusive attempts.
 
-Show the decisive image in the first 400 px. Follow with only distinct evidence, usually one to three more images. One caption per moment: outcome, then quiet source. No repeated cards. Use `split` for a crop beside its caption, `pair` around two matched figures, or a full-width figure for wide evidence. A command-only result gets the measured value or short output instead.
+Show decisive evidence in the first 400 px. Give each moment a readable crop and short caption, or quote the measured value or command output. Keep art separate: never tint, stretch or decorate evidence.
 
 Take the validation's `actions[].screenshot_reference` from `revyl device report --session-id <id> --json`, resolve with `revyl agent evidence <reference> --json`, fetch its `download_url` immediately and discard the URL. Or use the run's immediate screenshot. Check session and step. Crop to the claim without losing context. Never draw missing evidence.
 
@@ -35,49 +35,121 @@ done
 
 ## Build and push
 
-In `$OUT/artifact/`, use `manifest.json` with `{"title":"<plain phrase>","frames":[{"id":"<new UUID>","title":"Result"}]}` and `frames/<id>.html` under 1 MiB. Copy the frame; substitute actual dimensions and masked session snapshots. For verified Atlas observations prefer `rv-screen`, `rv-zoom` or `rv-compare`; read `revyl skill show artifacts --reference <element>` first. Follow the kit's query binding rules. Never substitute session IDs for observation IDs or expose an unmasked original.
+In `$OUT/artifact/` use `manifest.json` with `{"title":"<plain phrase>","frames":[{"id":"<new UUID>","title":"Result"}]}` and `frames/<id>.html` under 1 MiB. Copy the frame template below. Set `@@SKILL@@` to this skill's folder name. Base64-encode its `references/edition.webp` and `references/paper.webp` without newlines into `@@ART@@` and `@@PAPER@@`. Never use README images or fetch art. Missing assets? Use plain single-column HTML without the print stylesheet.
+
+Fill `@@LEAD@@` and `@@MORE@@` with figures like this, using actual pixel dimensions. Omit empty sections. Put verified anchors in `<nav aria-label="Session reports">` at `@@REPORTS@@` and the UTC snapshot time at `@@TIME@@`. Escape dynamic values before substitution. For verified, safe Atlas originals use `rv-screen`, `rv-zoom` or `rv-compare`; consult `revyl skill show artifacts --reference <element>` for bindings.
+
+```html
+<figure>
+  <div class="image" role="img" aria-label="{visible evidence}" style="max-width:{width}px;aspect-ratio:{width}/{height};background-image:url(data:image/jpeg;base64,{bytes})"></div>
+  <figcaption><strong>{outcome}</strong><small>{step or limitation}</small></figcaption>
+</figure>
+```
+
+Frame template:
 
 ```html
 <style>
-.story { max-width: 800px; color: var(--rv-text-body); font: var(--rv-text-md)/1.5 var(--rv-font-sans); overflow-wrap: anywhere }
-.story h1 { margin: 0 0 8px; letter-spacing: -.025em; text-wrap: balance }
-.held { color: var(--rv-status-complete) }
-.broken { color: var(--rv-status-danger) }
-.uncertain { color: var(--rv-status-pending) }
-.story small, .byline, .sources { color: var(--rv-text-muted); font-size: var(--rv-text-sm) }
-.byline, .sources, .sources nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px }
-.byline { gap: 8px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--rv-border) }
-.byline svg { color: var(--rv-brand-strong) }
-.story figure { margin: 0; min-width: 0 }
-.story figure + figure, .story .pair, .story p, .story .pair + figure { margin-top: 24px }
-.story .image { width: 100%; background: var(--rv-surface-muted) center / contain no-repeat; outline: 1px solid var(--rv-border); outline-offset: -1px; border-radius: var(--rv-radius-md) }
-.story figcaption { margin-top: 12px }
-.story strong, .story small { display: block }
-.story strong { color: var(--rv-text); font-weight: 500 }
-.story small { margin-top: 4px }
-.story .split, .story .pair { display: grid; gap: 24px; align-items: center; grid-template-columns: minmax(0, 55%) minmax(0, 1fr) }
-.story .split figcaption > span { display: block; margin-bottom: 4px; font: 500 var(--rv-text-sm)/1.5 var(--rv-font-sans) }
-.story .split figcaption, .story .pair figure { margin: 0 }
-.story .split + p { border-top: 1px solid var(--rv-border); padding-top: 16px; max-width: none }
-.story .split strong, .story .measure { font: 600 var(--rv-text-lg)/1.25 var(--rv-font-display); text-wrap: balance }
-.story .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
-.story .measure { font-variant-numeric: tabular-nums }
-.sources { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--rv-border); justify-content: space-between }
-.sources a { color: var(--rv-link); text-decoration: underline; text-underline-offset: 4px; padding-block: 4px }
-.sources a:focus-visible { outline: 2px solid var(--rv-link); outline-offset: 2px }
-@media (max-width: 680px) {
-  .story .split, .story .pair { grid-template-columns: minmax(0, 1fr) }
-  .story .split { gap: 12px }
+body { margin:0; padding:0; max-width:none }
+.edition {
+  --rule:color-mix(in srgb,var(--rv-text) 38%,transparent);
+  --paper:url(data:image/webp;base64,@@PAPER@@);
+  --art:url(data:image/webp;base64,@@ART@@);
+  --space:clamp(20px,4vw,52px);
+  box-sizing:border-box; position:relative; isolation:isolate;
+  background:var(--paper) repeat; color:var(--rv-text);
+  display:grid; grid-template-columns:55% minmax(0,1fr);
+  grid-template-areas:"mast mast" "title art" "lead art" "body body" "foot foot";
+  align-content:start; padding:0 var(--space); overflow-wrap:anywhere;
+  font:400 var(--rv-text-md)/1.45 var(--rv-font-sans);
+}
+.edition * { box-sizing:border-box; min-width:0 }
+.edition .mast,.edition footer,.edition nav,.edition .brand { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
+.edition .mast,.edition footer { justify-content:space-between; font:500 var(--rv-text-sm)/1.4 var(--rv-font-mono) }
+.edition .mast { grid-area:mast; padding:20px 0 16px; border-bottom:1px solid }
+.edition .brand { gap:8px; font:600 24px/1 var(--rv-font-display); letter-spacing:-.04em }
+.edition .brand i { font:italic 24px/1 Georgia,serif }
+.edition .verdict { display:inline-flex; align-items:center; gap:8px; font-weight:600 }
+.edition .verdict:before { content:""; display:block; width:10px; height:10px; background:currentColor; transform:rotate(45deg) }
+.edition .title { grid-area:title; padding:var(--space) 20px 24px 0 }
+.edition h1 { margin:0; color:inherit; font:600 clamp(44px,7.4vw,92px)/.95 var(--rv-font-display); letter-spacing:-.065em; text-wrap:balance }
+.edition h1 em { font:italic 1.06em/.94 "Times New Roman",Times,serif; letter-spacing:-.06em }
+.edition .deck { margin:16px 0 0; font:500 var(--rv-text-sm)/1.5 var(--rv-font-mono) }
+.edition .print { grid-area:art; background:var(--art) center/cover no-repeat; margin-right:calc(-1 * var(--space)); min-height:clamp(290px,48vw,640px); mix-blend-mode:multiply }
+.edition .lead { grid-area:lead; padding:0 32px 28px 0; align-self:start }
+.edition .more { grid-area:body; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space); border-top:1px solid var(--rule); padding:24px 0 }
+.edition .more>:only-child { grid-column:1/-1 }
+.edition figure,.edition p { margin:0 }
+.edition .image { width:100%; background:center/contain no-repeat }
+.edition figcaption { margin-top:12px }
+.edition strong { display:block; font:600 var(--rv-text-lg)/1.15 var(--rv-font-display); letter-spacing:-.025em }
+.edition small { display:block; margin-top:6px; font:400 var(--rv-text-md)/1.4 var(--rv-font-sans) }
+.edition footer { grid-area:foot; border-top:1px solid; padding:16px 0 24px }
+.edition a { display:inline-block; color:inherit; padding:4px 0; text-underline-offset:4px; text-decoration:underline }
+.edition a:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+.edition .measure { font:600 clamp(36px,5vw,72px)/1 var(--rv-font-display); letter-spacing:-.04em }
+.edition.proof .print { background-position:left 50%; background-size:100% auto }
+.edition.proof .more,.edition.repro .more { grid-column:1; grid-row:4; grid-template-columns:1fr; margin-right:32px; gap:20px }
+.edition.proof .print,.edition.repro .print { grid-row:2/5 }
+.edition.verify,.edition.explore { grid-template-columns:41% minmax(0,1fr); grid-template-areas:"mast mast" "art title" "art lead" "body body" "foot foot" }
+.edition.verify .print,.edition.explore .print { margin:0 28px 0 calc(-1 * var(--space)); background-position:68% 30% }
+.edition.verify .title,.edition.explore .title { padding-right:0 }
+.edition.verify .lead,.edition.explore .lead { padding-right:0 }
+.edition.verify .more>:only-child { display:grid; grid-template-columns:minmax(0,2.6fr) minmax(0,1fr); gap:24px; align-items:center }
+.edition.chaos .print { margin-left:calc(-.35 * var(--space)); clip-path:polygon(23% 0,100% 0,100% 100%,0 100%); background-position:45% 52% }
+.edition.chaos .title { transform:rotate(-4deg); transform-origin:0 60%; padding:calc(1.45 * var(--space)) 0 32px }
+.edition.chaos h1 { font-weight:760 }
+.edition.repro .print { clip-path:ellipse(48% 46% at 49% 50%); margin:0; background-position:center }
+.edition.repro h1,.edition.explore h1 { font-family:Georgia,serif; font-weight:400 }
+.edition.explore .print { margin-right:var(--space); mix-blend-mode:normal; background-position:62% center }
+.edition.explore .title { padding-bottom:20px }
+.edition.matrix { grid-template-columns:58% minmax(0,1fr); grid-template-areas:"mast mast" "title art" "lead lead" "body body" "foot foot" }
+.edition.matrix .print { min-height:0; margin:20px 0; mix-blend-mode:normal }
+.edition.matrix .lead { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4vw; padding:12px 0 28px }
+.edition.matrix figure { display:flex; gap:16px; flex-direction:column-reverse; align-items:start; justify-content:end }
+.edition.matrix figure { width:100%; max-width:280px }
+.edition.matrix figure:first-child { justify-self:end }
+.edition.perf { grid-template-columns:46% minmax(0,1fr) }
+.edition.perf .print { background-position:12% center; min-height:clamp(240px,32vw,460px) }
+.edition.perf h1 { font-style:italic; font-weight:750 }
+.edition.perf .more { grid-template-columns:3fr 1fr }
+.rv-dark .edition,.dark .edition { background-color:var(--rv-bg); background-blend-mode:multiply }
+.rv-dark .edition .print,.dark .edition .print { mix-blend-mode:normal }
+@media(max-width:720px) {
+  .edition { --space:20px }
+  .edition .mast { padding-top:16px }
+  .edition .brand,.edition .brand i { font-size:20px }
+  .edition .lead { padding-right:16px }
+  .edition .more,.edition.verify .more>:only-child { grid-template-columns:1fr; gap:20px }
+  .edition .title { padding-right:8px }
+  .edition.proof .more,.edition.repro .more { grid-column:1/-1; margin:0 }
+  .edition.proof .print,.edition.repro .print { grid-row:2/4 }
+  .edition.proof .print { background-size:cover; background-position:38% center }
+}
+@media(max-width:560px) {
+  .edition:is(.proof,.verify,.chaos,.explore,.repro,.perf,.matrix) { grid-template-columns:56% minmax(0,1fr); grid-template-areas:"mast mast" "title art" "lead lead" "body body" "foot foot" }
+  .edition h1 { font-size:clamp(34px,9vw,48px) }
+  .edition .title { padding-block:24px }
+  .edition .deck { margin-top:12px }
+  .edition .lead { padding:16px 0 24px }
+  .edition .more { gap:20px }
+  .edition:is(.proof,.verify,.chaos,.explore,.repro,.perf,.matrix) .print { grid-row:2; margin:0 -20px 0 0; min-height:190px }
+  .edition .mast,.edition footer,.edition nav { gap:8px 12px }
+  .edition.matrix .lead { grid-template-columns:1fr }
+  .edition.matrix figure:first-child { justify-self:stretch }
+  .edition.perf .more { grid-template-columns:1fr }
 }
 </style>
-<article class="story">
-<h1><span class="held">PASS</span> · {what held}</h1>
-<div class="byline"><svg width="20" height="20" viewBox="64 64 384 384" aria-hidden="true" fill="currentColor"><path d="M219 117 80 256l139 139 37-37-102-102 102-102zM293 117l139 139-139 139-37-37 102-102-102-102zM256 191l65 65-65 65-65-65z"/></svg>Revyl /{skill} · {change} · {environment}</div>
-<figure class="split">
-  <div class="image" role="img" aria-label="{visible evidence}" style="max-width:{width}px;aspect-ratio:{width}/{height};background-image:url(data:image/jpeg;base64,{bytes})"></div>
-  <figcaption><span class="uncertain">{finding or check label}</span><strong>{outcome}</strong><small>{source or limitation}</small></figcaption>
-</figure>
-<footer class="sources"><nav aria-label="Session reports"><a href="{verified report path and query}">View session</a></nav>Checked with Revyl · {UTC time}</footer>
+<article class="edition @@SKILL@@">
+  <header class="mast">
+    <div class="brand"><svg width="28" height="24" viewBox="64 64 384 384" fill="currentColor" aria-hidden="true"><path d="M219 117 80 256l139 139 37-37-102-102 102-102zM293 117l139 139-139 139-37-37 102-102-102-102zM256 191l65 65-65 65-65-65z"/></svg>Revyl <i>/@@SKILL@@</i></div>
+    <span class="verdict">@@VERDICT@@</span>
+  </header>
+  <div class="title"><h1>@@TITLE@@</h1><p class="deck">@@SOURCE@@</p></div>
+  <div class="print" aria-hidden="true"></div>
+  <div class="lead">@@LEAD@@</div>
+  <div class="more">@@MORE@@</div>
+  <footer>@@REPORTS@@<time>@@TIME@@</time></footer>
 </article>
 ```
 

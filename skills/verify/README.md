@@ -10,6 +10,7 @@ Proves the current change works the way a user would see it. The agent reads the
 
 - `SKILL.md` - Working out what changed, setup, putting the change where Revyl can reach it, running the checks, the verdict, and what to do on a fail or inconclusive
 - `references/revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
+- [Illustration](references/edition.webp) and [paper texture](references/paper.webp) - Original artwork for this skill’s result page
 
 ## When to use
 

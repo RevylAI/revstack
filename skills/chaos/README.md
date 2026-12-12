@@ -14,6 +14,7 @@ Attacks one user flow end to end the way an impatient, distracted user would, on
 - `references/run-script.md` - A crash-proof example run script with an `EXIT`-trap cleanup
 - `references/report.md` - The severity scale and the report template
 - `references/revyl-artifact.md` - The result page shared by every revstack skill: what it holds, picking and masking its images, the leak check, the push and the local fallback
+- [Illustration](references/edition.webp) and [paper texture](references/paper.webp) - Original artwork for this skill’s result page
 
 ## When to use
 
