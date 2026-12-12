@@ -5,9 +5,9 @@
 Use the [proof edition](revyl-artifact.md#build-and-push) and [redact](redaction.md) before validation. Use only /proof's paper and illustration. Tell one story about the change, not a stack of skill reports.
 
 1. State the overall verdict and what it covers. Flag a non-blocking exception in the byline, not as a second verdict.
-2. Lead with the image that most changes the reviewer's decision. Caption it with the trigger, severity and whether it predates the change. Follow with the decisive check and any counterexample. For a comparison, stack one labeled pair from the same moment across builds.
+2. Lead with the image that most changes the reviewer's decision. Caption it with the trigger, severity and whether it predates the change. Follow with the decisive check and any counterexample. For a comparison, pair labeled photos of the same moment across builds; stack them if either would be illegible.
 3. Account for each skill in a caption or one evidence line. Keep its verdict, including “not reproduced” versus “fixed”. Name the material gap or invalid attempt; leave the complete plan and evidence index in the run folder.
-4. [Link each distinct report](revyl-artifact.md#link-the-reports) in the footer, for example **Verify**, **Shortcut rerun**, **Repro**, **Chaos**, **Smoke**. Check the full destination against the saved session before handing it back.
+4. [Link each distinct report](revyl-artifact.md#link-the-reports) once, beside the evidence it produced. For paired photos, keep the session tickets in photo order. If the crop came from a rerun, put that ticket first and distinguish the original attempt. Keep smoke checks with their probe, not in a footer. Check every destination against its saved session.
 
 ## The self-contained page (local file)
 
