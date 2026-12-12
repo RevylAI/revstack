@@ -124,4 +124,4 @@ Cleanup: <records created and deleted, or what's left and why>
 
 Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
 
-Use the [repro print](references/revyl-artifact.md) for REPRODUCED, NOT REPRODUCED or INCONCLUSIVE, never a verdict on the fix. Stack attempts beside the flight study: show the actual state and label what varied. Separate blocked attempts from negative results. Link reports by attempt, grouping attempts that shared a session.
+On the [result page](references/revyl-artifact.md), say whether the reported behavior occurred and in how many completed attempts. Show the observation or measurement that answers the claim. Separate blocked variations from negative results. Keep REPRODUCED, NOT REPRODUCED or INCONCLUSIVE, never a verdict on the fix. Link the decisive session once; group other attempts by session in the notes.

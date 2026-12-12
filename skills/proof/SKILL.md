@@ -61,7 +61,7 @@ Print the plan block, with one line of reason per skill, before the first billed
    - **INCONCLUSIVE** otherwise: a skill inconclusive, not installed, or not run for budget.
 
    A finding that also happens on the base, or that sits in code the change doesn't touch, is reported with its evidence but doesn't fail the change; say which and why.
-4. **Build** one [proof page and summary](references/page.md) across skills: set the exception, what held and what remains unknown beside the folded crane, with named links to every session. Use the [proof print and publication rules](references/revyl-artifact.md); the skills /proof runs don't publish their own pages.
+4. **Build** one [proof page and summary](references/page.md) about the requested change. Show what happened and link the run that demonstrates it. Keep supporting checks secondary. Use the [shared page and publication rules](references/revyl-artifact.md); the skills /proof runs don't publish their own pages.
 
 ## 5. Hand it back, and post only when asked
 

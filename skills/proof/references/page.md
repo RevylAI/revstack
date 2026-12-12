@@ -4,10 +4,10 @@
 
 Use the [proof edition](revyl-artifact.md#build-and-push) and [redact](redaction.md) before validation. Use only /proof's paper and illustration. Tell one story about the change, not a stack of skill reports.
 
-1. State the overall verdict and what it covers. Flag a non-blocking exception in the byline, not as a second verdict.
-2. Lead with the image that most changes the reviewer's decision. Caption it with the trigger, severity and whether it predates the change. Follow with the decisive check and any counterexample. For a comparison, pair labeled photos of the same moment across builds; stack them if either would be illegible.
-3. Account for each skill in a caption or one evidence line. Keep its verdict, including “not reproduced” versus “fixed”. Name the material gap or invalid attempt; leave the complete plan and evidence index in the run folder.
-4. [Link each distinct report](revyl-artifact.md#link-the-reports) once, beside the evidence it produced. For paired photos, keep the session tickets in photo order. If the crop came from a rerun, put that ticket first and distinguish the original attempt. Keep smoke checks with their probe, not in a footer. Check every destination against its saved session.
+1. State the verdict on the change in the reader’s terms. A failure or blocker leads when it determines that verdict. A pass leads with what the user could do, not a separate issue.
+2. Pick the one observation that demonstrates the result. For a transition, show the two states in order from the same session. Never infer timing, counts or persistence from a still image alone.
+3. Give [View session](revyl-artifact.md#link-the-reports) to the report behind that observation. Check the destination against the saved capture. Put every other distinct session under **More sessions**, named by what it tested.
+4. Keep material limits visible. Explain inconclusive attempts, reruns and separate findings in short secondary notes. Say when an issue predates the change. “Not reproduced” isn’t “fixed”. Keep the full plan, severity and evidence index in the run folder.
 
 ## The self-contained page (local file)
 
