@@ -62,7 +62,7 @@ Before the report, confirm every prefixed record is deleted, any web app the run
 - Not covered: <invariants not measured on this platform, passes not run, and why>
 ```
 
-Under it, one row per pass: number, seconds, RSS, new records, error requests, end validation, ok or finding. Save the block as `$OUT/verdict.md` and the session id as `$OUT/sessions.txt`, so /artifact can distill this run later without rerunning it. Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): it leads with the screen of the first pass that broke an invariant, captioned with the pass and what broke (`✗ Pass 7 · two rows from one save`), then pass 1 and the last pass side by side; with no findings, pass 1 and the last pass with `No findings in <n> passes.` The per-pass table goes in the `<details>`.
+Under it, one row per pass: number, seconds, RSS, new records, error requests, end validation, ok or finding. Save the block as `$OUT/verdict.md` and the session id as `$OUT/sessions.txt`, so /artifact can distill this run later without rerunning it. Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): it leads with the screen of the first pass that broke an invariant, captioned with the pass and what broke (`✗ Pass 7 · two rows from one save`), then pass 1 and the last pass side by side; when blocked, show the blocker and say which passes were inconclusive; only for a clean run use pass 1 and the last pass with `No findings in <n> passes.` The per-pass table goes in the `<details>`.
 
 ## More
 

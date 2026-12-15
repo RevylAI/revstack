@@ -26,7 +26,7 @@ curl -fsS --max-time 60 -o "$OUT/media/E1.png" "$(jq -r .download_url "$OUT/raw/
 jq 'del(.download_url)' "$OUT/raw/E1.json" > "$OUT/raw/E1.meta.json" && rm "$OUT/raw/E1.json"
 ```
 
-Validation steps carry one action whose `screenshot_reference` (taken `before_action`) is the screen the validator judged: that is the screenshot for a check. Other actions' references are taken after the action, often mid-load, so use them only when the run's claim is about that moment. When an action has no reference, take a frame from the video at its `timeline.json` time instead, and caption it as a video frame:
+When present, a validation action's `screenshot_reference` taken `before_action` shows the screen the validator judged. Other actions' references are taken after the action, often mid-load, so use them only when the run's claim is about that moment. Without a reference, use the matching saved screenshot or take a frame from the video at its `timeline.json` time and caption it as a video frame:
 
 ```bash
 ffmpeg -loglevel error -i "$OUT/raw/session/video.mp4" -ss <video_timestamp_start from timeline.json> -frames:v 1 "$OUT/media/E2.png"

@@ -56,18 +56,6 @@ Only `*.masked.*` files go into the page. Screen coordinates in the report are i
 
 ## The leak check
 
-Run it on the finished page and summary, and for an artifact on its folder, its preview, which holds the values Revyl captured, and each saved `query-*.json`. Any hit stops the hand-off, and the push, until it's fixed:
-
-```bash
-for f in "$OUT/proof.html" "$OUT/summary.md" "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT/artifact/.revyl-artifact-preview.html" "$OUT"/query-*.json; do
-  [ -f "$f" ] || continue
-  sed -E 's#data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+#data:…#g' "$f" | grep -n -E \
-    -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
-    -e 'X-Amz-|Signature=|[?&](token|code|sig|Expires)=' \
-    -e 'eyJ[A-Za-z0-9_-]{8,}\.' -e '(^|[^A-Za-z0-9_])(sk|ghp|gho|rvl|pk)_[A-Za-z0-9]{16,}' \
-    -e 's3\.amazonaws\.com|storage\.googleapis\.com|cloudfront\.net' \
-    ${PRIVATE_HOST:+-e "$PRIVATE_HOST"} && echo "LEAK in $f"
-done
-```
+Run the [shared leak check](revyl-artifact.md#the-leak-check) on the finished `proof.html` and `summary.md`, and for an artifact on its folder, captured preview and each saved `query-*.json`. Any hit stops the hand-off and the push until it's fixed.
 
 The check reads text only. Screenshots and the clip are cleared by looking at them, every one, after masking.

@@ -43,10 +43,9 @@ Take what the person named, or else the runs finished earlier in this conversati
 
 Build it by [references/revyl-artifact.md](references/revyl-artifact.md), under `.verify/artifact/<run-id>/` (`$OUT`). What /artifact adds:
 
-- **Photos:** 3 to 6 from the sources' own evidence: a failed check or finding first, then the checks that matter most. Use each source's saved screenshots or its validation steps' screenshots. Mask every one before it goes in.
-- **One line per source** under the photos, when there are several: `<skill> · <verdict> · <what it checked, a few words>`.
-- **Not covered:** one short line merging every source's gaps and any source that couldn't be read.
-- **In the `<details>`:** each source's checks table, its findings or per-pass rows if it had them, and every session id with its report link (`report_url`, which only members of the organization can open) as text in `<code>`, then the snapshot line.
+- **Make one comparison, not a gallery per run.** Lead with the decisive state or a matched pair of masked crops. Use each session's report as the destination of its evidence card. Give the other sessions short descriptive links in the disclosure. Deduplicate sessions reused by several skills.
+- **Keep the uncertainty beside the claim.** Separate a blocked attempt from a product failure, an improvement from its remeasure, and a deployed revision from an exercised flow. Keep the most important untested behavior visible.
+- **Scope the details.** Group every source verdict, finding and pass row with its evidence. Use the shared reviewed steps query per session for native counts and checks, even with inline CLI crops. Distinguish passes from validations; never add a reused baseline twice. If a pick isn't safe, use a masked snapshot instead.
 
 Then the leak check. A source folder can hold an earlier page or a private host: check everything you copy from it.
 
@@ -61,7 +60,7 @@ Then the leak check. A source folder can hold an earlier page or a private host:
 Page: <artifact link> (your Revyl organization) | <path> (local: <reason>)
 ```
 
-The report links in the reply are clickable for members of the organization; the page carries the same links as text. Say who can open the page.
+The reply and page point to the same authenticated reports; keep links in the reply even on a host without frame navigation. Say who can open the page.
 
 ## More
 

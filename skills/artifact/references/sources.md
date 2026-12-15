@@ -11,17 +11,19 @@ Everything here reads. None of it starts, reruns or changes a run.
 - `report_url`: the session's own report in Revyl, which only members of its organization can open. This is the session link /artifact hands back. Never use `viewer_url` (the live viewer) on a page.
 - `steps[]`: `execution_order`, `step_type`, `step_description`, `effective_status`, `status_reason`, and `actions[]` with each action's `screenshot_reference`
 
-Save the JSON to `$OUT/sources/<session id>.json` and write every number on the page from that file.
+Keep raw JSON private: it may include signed links. Save only the fields needed for the checks and report link to `$OUT/sources/<session id>.json`. Verify displayed counts against this record and the source's verdict.
 
 ## A validation step's screenshot
 
-The screenshot taken for a validation step shows the screen the check judged:
+Prefer the matching saved screenshot. When a validation action carries a screenshot reference, resolve it privately. With no reference, skip the fetch; the saved crop can still appear beside bound checks.
 
 ```bash
 REF=$(jq -r '[.steps[] | select(.step_type == "validation")][0].actions[0].screenshot_reference // empty' "$OUT/sources/$SID.json")
-revyl agent evidence "$REF" --json --intent "artifact: fetch check 1's screenshot" > "$OUT/evidence.json"
-curl -fsS --max-time 60 -o "$OUT/check-1.png" "$(jq -r .download_url "$OUT/evidence.json")"
-rm "$OUT/evidence.json"
+if [ -n "$REF" ]; then
+  revyl agent evidence "$REF" --json --intent "artifact: fetch check 1's screenshot" |
+    jq -er --arg sid "$SID" 'select(.device_session_id == $sid) | .download_url | strings | "url = " + @json' |
+    curl -fs --proto '=https' --max-time 60 -o "$OUT/check-1.png" --config -
+fi
 ```
 
 The `download_url` is signed and lasts an hour: fetch at once and never keep, quote or embed the link. Use a source folder's own screenshots when it has them, and a step's screenshot only when they don't show the check.
