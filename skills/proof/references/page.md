@@ -39,12 +39,11 @@ The plain page is [revyl-artifact.md](revyl-artifact.md#the-frame)'s frame with 
 
 ### Skeleton of the kit page
 
-`frames/$FRAME.queries.json`, one pair per session (`run2`, `steps2` for the second):
+`frames/$FRAME.queries.json`, one query per session (`steps2` for the second), reviewed before you publish as [revyl-artifact.md](revyl-artifact.md#the-kit-page-when-the-backend-validates) says:
 
 ```json
 {
-  "run": {"tool": "reports.inspect", "arguments": {"reference_id": "<session id>", "id_kind": "session", "section": "overview"}, "pick": "items.0.value"},
-  "steps": {"tool": "sessions.report", "arguments": {"session_id": "<session id>"}, "pick": "steps"}
+  "steps": {"tool": "sessions.report", "arguments": {"session_id": "<session id>", "no_actions": true}, "pick": "steps"}
 }
 ```
 
@@ -59,7 +58,7 @@ The plain page is [revyl-artifact.md](revyl-artifact.md#the-frame)'s frame with 
 <rv-action do="ask_follow_up" variant="primary"><the reader's next question></rv-action>
 <details><summary>Plan, checks and sessions</summary>
 <rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>
-<p class="muted">Skipped: /matrix, /perf, /explore. Session <rv-value query="run" field="session_id" fmt="text"></rv-value>; video is in its Revyl report.</p>
+<p class="muted" inline-reason="session report link">Skipped: /matrix, /perf, /explore. Session <code><report_url></code>; video is in its Revyl report.</p>
 </details>
 ```
 

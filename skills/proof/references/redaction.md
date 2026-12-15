@@ -56,10 +56,10 @@ Only `*.masked.*` files go into the page. Screen coordinates in the report are i
 
 ## The leak check
 
-Run it on the finished page and summary, and for an artifact on its folder and its preview, which holds the values Revyl captured. Any hit stops the hand-off, and the push, until it's fixed:
+Run it on the finished page and summary, and for an artifact on its folder, its preview, which holds the values Revyl captured, and each saved `query-*.json`. Any hit stops the hand-off, and the push, until it's fixed:
 
 ```bash
-for f in "$OUT/proof.html" "$OUT/summary.md" "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT/artifact/.revyl-artifact-preview.html"; do
+for f in "$OUT/proof.html" "$OUT/summary.md" "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT/artifact/.revyl-artifact-preview.html" "$OUT"/query-*.json; do
   [ -f "$f" ] || continue
   sed -E 's#data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+#data:…#g' "$f" | grep -n -E \
     -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \

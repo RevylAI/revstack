@@ -148,7 +148,11 @@ When `check --strict` exits 0, upgrade the same page: numbers bind to read-only 
 }
 ```
 
-One query per session; name the second `steps2`. `steps` has one row per step and no links. Revyl freezes everything a query's `pick` returns into the revision, so never bind a report's top level (`reports.inspect` `overview`, or `sessions.report` without `"pick": "steps"`): it carries stream and signed media links. For anything else, learn the shape with `revyl tools describe <tool> --json` and `revyl tools call <tool> -`, and bind only fields you saw. Then change the frame:
+One query per session; name the second `steps2`. Revyl freezes everything a query's `pick` returns into the revision, every field of every row and not only the columns the page shows, so never bind a report's top level (`reports.inspect` `overview`, or `sessions.report` without `"pick": "steps"`): it carries stream and signed media links. A step row holds no links, but its description, typed text and validation reasoning can hold whatever the run typed or read off the screen. For anything else, learn the shape with `revyl tools describe <tool> --json` and `revyl tools call <tool> -`, and bind only fields you saw.
+
+**Review what each query keeps before you publish.** Save it, `echo '{"session_id": "<session id>", "no_actions": true}' | revyl tools call sessions.report - | jq '.steps' > "$OUT/query-steps.json"` (`query-steps2.json` for the second), run the leak check on it, and read its step descriptions, typed text and reasons for credentials, personal data or customer content. When anything in it shouldn't be kept, drop that query: write its table and counts as static text from the saved JSON, masked, in an element with `inline-reason="masked copy of the session's steps"`.
+
+Then change the frame:
 
 - **Every number binds:** checks passed is `<rv-value query="steps" agg="count" where="step_type=validation,effective_status=passed"></rv-value>` of `<rv-value query="steps" agg="count" where="step_type=validation"></rv-value>`; the checks table in the `<details>` becomes `<rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>`. A number only this machine measured, such as a duration, goes in an element with `inline-reason="<where it was measured>"`, never in the verdict line.
 - **Identifiers with digits** (a pull request number, a finding id such as F1, a severity such as S2) go in an element with `inline-reason="…"`.
@@ -181,7 +185,7 @@ A page gets forwarded. Before anything leaves this machine, mask what doesn't be
 Then run this on the folder and the local file. Any hit stops the push and the hand-off until it's fixed:
 
 ```bash
-for f in "$OUT/result.html" "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT/artifact/.revyl-artifact-preview.html"; do
+for f in "$OUT/result.html" "$OUT"/artifact/manifest.json "$OUT"/artifact/frames/* "$OUT/artifact/.revyl-artifact-preview.html" "$OUT"/query-*.json; do
   [ -f "$f" ] || continue
   sed -E 's#data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+#data:…#g' "$f" | grep -n -E \
     -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
