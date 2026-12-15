@@ -144,18 +144,17 @@ When `check --strict` exits 0, upgrade the same page: numbers bind to read-only 
 
 ```json
 {
-  "run": {"tool": "reports.inspect", "arguments": {"reference_id": "<session id>", "id_kind": "session", "section": "overview"}, "pick": "items.0.value"},
-  "steps": {"tool": "sessions.report", "arguments": {"session_id": "<session id>"}, "pick": "steps"}
+  "steps": {"tool": "sessions.report", "arguments": {"session_id": "<session id>", "no_actions": true}, "pick": "steps"}
 }
 ```
 
-One pair per session; name the second pair `run2`, `steps2`. `run` has the same fields as the device report's top level; `steps` one row per step. For anything else, learn the shape with `revyl tools describe <tool> --json` and `revyl tools call <tool> -`, and bind only fields you saw. Then change the frame:
+One query per session; name the second `steps2`. `steps` has one row per step and no links. Revyl freezes everything a query's `pick` returns into the revision, so never bind a report's top level (`reports.inspect` `overview`, or `sessions.report` without `"pick": "steps"`): it carries stream and signed media links. For anything else, learn the shape with `revyl tools describe <tool> --json` and `revyl tools call <tool> -`, and bind only fields you saw. Then change the frame:
 
-- **Every number binds:** `<rv-value query="run" field="validations_passed"></rv-value>`, `fmt="duration"` for `duration_seconds`, `fmt="text"` for text; the checks table in the `<details>` becomes `<rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>`. A number only this machine measured goes in an element with `inline-reason="<where it was measured>"`, never in the verdict line.
+- **Every number binds:** checks passed is `<rv-value query="steps" agg="count" where="step_type=validation,effective_status=passed"></rv-value>` of `<rv-value query="steps" agg="count" where="step_type=validation"></rv-value>`; the checks table in the `<details>` becomes `<rv-table query="steps" where="step_type=validation" columns="execution_order:int,step_description,effective_status" labels="Step,Check,Status"></rv-table>`. A number only this machine measured, such as a duration, goes in an element with `inline-reason="<where it was measured>"`, never in the verdict line.
 - **Identifiers with digits** (a pull request number, a finding id such as F1, a severity such as S2) go in an element with `inline-reason="…"`.
-- **Pick narrowly:** never a field that holds a media link (`video_url`, `hardware_metrics_url`). Table columns are top-level fields; a dotted column passes the check but doesn't render.
+- **Pick narrowly:** never a field that holds a link (`video_url`, `whep_url`, `report_url`, `hardware_metrics_url`). Table columns are top-level fields; a dotted column passes the check but doesn't render.
 - **Photos still lead:** the same verdict line, then the same grid with an `<rv-screen ev="<evidence id>" size="fill" caption="✓ New tab is active"></rv-screen>` per photo, using the validation step's `screenshot_reference` as its evidence id, and the checks table inside the `<details>`. When `check --strict` refuses those ids (`invalid_evidence_id`, `missing_evidence`) and no evidence id it accepts shows the same screens, publish the plain page instead: a page without its photos is no upgrade, and this is the one refusal that falls back.
-- **No snapshot line, no literal colours:** the session line in the `<details>` becomes `Session <rv-value query="run" field="session_id" fmt="text"></rv-value>`, and the button becomes `<rv-action do="ask_follow_up" variant="primary">…</rv-action>`.
+- **No snapshot line, no literal colours:** the session line in the `<details>` keeps its `report_url` in `<code>`, inside an element with `inline-reason="session report link"`, and the button becomes `<rv-action do="ask_follow_up" variant="primary">…</rv-action>`.
 
 Run `check --strict` until it exits 0, `preview` without `--offline` (it binds the captured values), the leak check, then `push`, which checks again but refuses only a rejected page.
 
