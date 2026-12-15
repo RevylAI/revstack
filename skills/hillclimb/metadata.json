@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Improves one user-visible goal (a flow's time, a check's pass rate, memory, request counts) from first principles and bottom up, measured with the revyl CLI on Revyl cloud browsers, iOS simulators and Android emulators, or on the local machine when the metric is local. States the goal, target, guardrails and budget, measures a baseline and its noise, ranks the parts of the number, and tests one bounded change at a time under the same conditions. Keeps only changes whose remeasured median beats the noise with every guardrail held, reverts the rest by reversing each attempt's own diff without touching unrelated work, stops on the target, the budget or no progress, and ends with one PASS, FAIL or INCONCLUSIVE verdict and a climb table.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

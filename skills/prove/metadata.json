@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "The post-rollout check for one merged change on the environment it rolled out to. It confirms the deployed revision first, read-only, from the environment's version or release endpoint or Revyl build metadata and git ancestry, and stops INCONCLUSIVE when the rollout can't be confirmed. Then it checks the change's claim against that deployed build: by /verify's own instructions on staging, dev or a preview, and on production only through finished Revyl runs on that build and plain GET requests, never a device session. It ends with one PASS, FAIL or INCONCLUSIVE verdict, the deployed revision and its source, and the session or report links behind it.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

@@ -120,6 +120,58 @@ Maps an app build with one bounded Revyl exploration, reads the screens, transit
 - Telling a crash, a dead end, an unreachable screen and a suspicious state apart, and confirming a crash
 - The verdict block and the findings table
 
+### prove
+
+The post-rollout check. It confirms that the environment a merged change rolled out to really runs a revision containing it, reading the deployed revision read-only, and only then checks the change's claim on that deployed build: by /verify's instructions on staging, dev or a preview, and on production only through reads (finished Revyl runs on that build and plain GET requests), never a device session. Missing rollout or evidence is INCONCLUSIVE. Before merge, use /proof.
+
+**Use when:**
+- A change merged and rolled out, and you want to know it's live and works there
+- A deploy finished and someone asks "did the fix ship?"
+
+**Topics covered:**
+- Reading the deployed revision per component, and the ancestor check
+- Reusing finished runs on the deployed build
+- Production as strictly read-only
+
+### hillclimb
+
+Improves one user-visible goal (a flow's time, a check's pass rate, memory, request counts) from first principles and bottom up: a stated goal and measured baseline, one cause at a time, one bounded change per attempt remeasured under the same conditions, and only evidence-backed improvements kept within guardrails. It reverts its own rejected attempts without touching other work, stops on the target, the budget or no progress, and ends with one verdict and a climb table.
+
+**Use when:**
+- A flow is too slow, a check flakes, or a screen holds too much memory, and you want proven fixes
+- You want each change measured before it's kept
+
+**Topics covered:**
+- Goal, target, guardrails, budget and noise floor
+- Snapshot and undo that never discard unrelated work
+- The climb table and stop rules
+
+### stress
+
+Runs one flow you name, on a non-production environment you name, a bounded number of times in a row on one session, and checks after every pass that it still works, wrote exactly once, raised no server errors, and didn't slow down or keep memory. /chaos varies the interruption; /stress keeps the flow fixed and repeats it. Never production, never parallel, never load.
+
+**Use when:**
+- You want to know whether a flow drifts, duplicates or leaks when it runs again and again
+- A save, list or upload works once and you suspect it doesn't the tenth time
+
+**Topics covered:**
+- Invariants checked after every pass, with default thresholds
+- A bounded loop script with cleanup in an `EXIT` trap
+- Stop conditions and the per-pass table
+
+### artifact
+
+Distills finished runs (revstack run folders, Revyl sessions, test and workflow runs) into one concise Revyl result: the overall verdict, the screenshots that prove it, the limitations and each session's authenticated report link. It never reruns anything, publishes only inside your Revyl organization or writes a local HTML file, and reuses a page a run already published.
+
+**Use when:**
+- A run finished without a page, or several runs should share one page
+- A reviewer needs the evidence in one place without rerunning anything
+
+**Topics covered:**
+- Reading sessions, test and workflow runs, and run folders with the CLI
+- Combining verdicts without upgrading any
+- Session report links, screenshots and the local fallback
+
 ## Installation
 
 ```bash

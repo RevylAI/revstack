@@ -11,7 +11,7 @@
     {
       "name": "revstack",
       "source": "./",
-      "description": "Slash skills for verifying on Revyl. /proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page."
+      "description": "Slash skills for verifying on Revyl. /proof proves a change end to end in one command: it runs /verify and whichever of /chaos, /repro, /matrix, /perf and /explore the change needs, on Revyl cloud browsers, simulators, emulators and Macs, and hands back one proof page. /prove checks a change after it rolls out, /hillclimb improves one goal one proven change at a time, /stress repeats one flow to see if it holds up, and /artifact turns finished runs into one result page."
     }
   ]
 }
