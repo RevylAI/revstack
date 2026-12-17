@@ -1,11 +1,11 @@
 ---
 name: chaos
-description: Use on "/chaos", "chaos-test my change", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / closes the app here". With no flow named it reads the current change (the branch's diff or its pull request), picks the riskiest user flow the change touches, and aims the attacks at what changed. It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the revyl CLI, with double and slow re-clicks, reloads and back mid-operation, closing the tab or killing the app mid-operation, rotation, permissions and notifications mid-flow, bad input and stale links. It ends with one verdict, pass, fail or inconclusive, the session link, and a findings table with repro steps, evidence and severity.
+description: Use on "/chaos", "chaos-test my change", "chaos-test <flow>", "try to break <flow>", "hammer the sign-up flow" or "what happens if a user double-clicks / refreshes / closes the app here". With no flow named it reads the current change (the branch's diff or its pull request), picks the riskiest user flow the change touches, and aims the attacks at what changed. It attacks one user flow end to end the way an impatient, distracted user would, on a Revyl cloud browser, iOS simulator or Android emulator driven step by step with the revyl CLI, with double and slow re-clicks, reloads and back mid-operation, closing the tab or killing the app mid-operation, rotation, permissions and notifications mid-flow, bad input and stale links. Show the decisive observation with its device session evidence.
 ---
 
 # /chaos
 
-Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and end with one verdict and a list of what broke. Plain `/chaos` attacks the flow the current change touches; `/chaos <flow>` attacks the flow you name.
+Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and show what broke. Plain `/chaos` attacks the flow the current change touches; `/chaos <flow>` attacks the flow you name.
 
 Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On a non-zero exit, `device` and `app` commands may print the reason only on stderr, so read both. `revyl device --help` lists every command.
 
@@ -15,7 +15,7 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On
 - **User-level only.** /chaos does what one person with a browser or a phone could do. It never load-tests, floods, scans, kills servers, or injects faults into infrastructure. "Rapid" means a user's rapid: at most 5 repeats of one action.
 - **Never on production data.** Attack a preview deployment, a dev or staging environment, or a build. If the only place the flow runs is production, stop and say so; /verify can check production view-only.
 - **Writes only test data the ask covers.** Every record a run creates carries the run's prefix (`chaos-<run-id>-`), and the run deletes what it created before it reports. Give records suffixes no other record contains (`-dbl`, `-del`, never `-base` beside `-base2`): searches and described taps match substrings.
-- **Paid work has a budget.** Never press anything that sends email, invites or messages to real people, spends money, or starts paid work (a test run, a workflow run, a device, a build) unless that is the flow under test and the person said how many. Then that number is the budget: the first N starts are allowed, and the run stops at the next one.
+- **Paid work has a budget.** Never press anything that sends email, invites or messages to real people, spends money, or starts paid work (a device or build) unless that is the flow under test and the person said how many. Then that number is the budget: the first N starts are allowed, and the run stops at the next one.
 - **Paid work never outlives the run.** Record every session id and every run id the moment you get it. When the run ends, for any reason, stop or cancel each one that isn't in a terminal state, and read it back to confirm.
 - **Publishes its result page inside the person's organization,** a Revyl artifact only its members can open, and nothing else: it never posts the page anywhere or makes a session public. Skipped when the person asks for Markdown only, or when /proof runs /chaos.
 - **Never fabricate a finding or a pass.** A probe that didn't run, or whose evidence is ambiguous, is inconclusive. Report what the evidence shows, with the caveat when the harness rather than the product may explain it.
@@ -27,7 +27,7 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On
 
 1. Read the change: `git status`, `git diff`, and on a branch `git diff $(git merge-base HEAD origin/main)`, or the pull request the user named or the branch's open one. Read its description for what it's meant to do. Write down the diff as `<base>..<head>` (short shas) or the pull request number.
 2. List the user flows the changed code sits on: for each changed file, follow its handlers, routes or endpoints back to the screen, form or action a user reaches it through.
-3. If the diff touches no user flow (only docs, tests, CI, infrastructure or build config, or code no user action reaches), stop before any session: **Verdict: INCONCLUSIVE**: the change touches no user flow, with the diff and one line on what it changed instead of a session link.
+3. If the diff touches no user flow (only docs, tests, CI, infrastructure or build config, or code no user action reaches), stop before any session: explain what the diff changes and why there is no user flow to check.
 4. Rank the flows by risk: writes records or state first, then money, credits, paid work or sign-in and permissions, then concurrency (shared records, background jobs, retries, optimistic updates), then new or reworked UI. Take the top one. Take the second as well only when it's cheap: the same platform and sign-in and a few more steps, in the same session.
 5. Before anything billed, say in one line what you picked and why: `Target: <flow>, because <risk> in <files>, from <base>..<head>`.
 6. Aim the attacks at what changed (§3). Pick the platform from the changed code as /verify does: an iOS or Android app runs on a simulator or emulator (iOS when it builds for both, unless the change is Android-only), a website on a cloud browser.
@@ -42,7 +42,7 @@ Before you start a session, write down:
    - **Consistent:** after a reload, the UI and the server agree.
    - **Released:** when the user leaves mid-operation (closes the tab, kills the app), whatever the server held for them (a device, a lock, a run) is released, and the app says so, within a stated time.
    - **Contained:** input renders as text, never runs; no other user's data appears; a missing or forbidden record says so instead of rendering empty. Check cross-account access only through the signed-in user's own requests: a CI or staff API key may carry admin rights that bypass the organization's scoping.
-3. **The tripwire:** the actions the run must never take and the routes it must never call (running tests, starting devices, sending invites, paying), and the budget for any it may.
+3. **The tripwire:** the actions the run must never take and the routes it must never call (starting builds or devices, sending invites, paying), and the budget for any it may.
 
 If the person named only a feature ("chaos-test workflows"), read the code to find the flow's entry point, its write requests and its client-side guards (disabled buttons, pending flags, debounce, confirm dialogs). Guards that rely on a pending flag are the first things to attack.
 
@@ -63,7 +63,7 @@ If the person named only a feature ("chaos-test workflows"), read the code to fi
 revyl device start --platform web --app <app id> --url https://<preview>/ --open=false --timeout 300 --json --intent "chaos: start the run's session"
 ```
 
-Keep the `session_id` and the session link (`viewer_url`) from its output. Pass `--session-id <id>` on every later call so nothing acts on another agent's session.
+Keep `session_id` from its output. Use only the verified finished report for links. Pass `--session-id <id>` on every later call so nothing acts on another agent's session.
 
 `--timeout` counts idle seconds between action or check steps; `screenshot` doesn't reset it. When a probe waits minutes on server state (a run, a build), send `revyl device wait --duration-ms 500` at least every `--timeout`/2 seconds, or start with a longer `--timeout`. On web, `wait --duration-ms` caps at 5000, and a larger value fails with an opaque 422: for longer waits, `sleep` in the script and send the 500 ms keep-alive.
 
@@ -94,7 +94,7 @@ Run each probe as a few commands, then judge it from evidence, not from the scre
 - **Judge from the server, not the screen.** The screen and the browser can both be wrong: a save the browser reports as aborted may have committed, and a second DELETE from a double click may show only in the request log while the screen looks fine. Every exactly-once and never-lost verdict quotes the server's records or `requests`, not a screenshot. Toasts vanish before the next CLI screenshot, about 1–2 s later: take the screenshot as the very next command, and say so when it didn't catch the toast.
 - **Count by ids, not by time.** Read the server's state through the app's API, or its request log when you run the server. `revyl device requests --no-follow --json` shows that requests happened, with status and origin, but on the web it has no method and can reduce paths to `/:segment/:segment`, so it can't tell a create from a list refresh. Client and server clocks disagree, so match records and runs by their ids and the run's prefix, never by a time window.
 - **State settles in stages.** A status turns terminal, then a device is released, then a recording is attached. Poll the exact field you're judging, every few seconds up to a stated bound (30 s is a good default), before you call something a finding.
-- **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel the run (`revyl test cancel`, `revyl workflow cancel`), and report it. For a run budget, read the run ids from the server's history for the record under test before and after every Run, and cancel any id beyond the allowed count before the next step: `[ "$(runs | wc -l)" -gt "$ALLOWED" ] && cancel_extras`.
+- **The tripwire is a check, not a filter.** The CLI can't block a request. Match the specific routes that start paid work, not every POST: some POSTs only read (resolve, search, validate). After every step that could reach a forbidden route, read `requests`; if one fired, or a paid start went past the budget, stop the session, cancel only confirmed work started by this probe through its authorized cleanup path, and report it immediately. If safe cancellation can't be established beforehand, skip the risky action. For a run budget, read the run ids from the server's history for the record under test before and after every Run, and use only those newly created IDs tied to this attempt for cleanup. Don't continue after a breach.
 - **Screen checks** use `revyl device validation "<what must be visible>"`, which prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless it passed. `validation_result` `true` held, `false` is a finding to judge (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` (`step_failed`, `validation_result_missing`) is inconclusive. With `--json`, the verdict is `.step_output.validation_result` (true or false). A failed validation exits 1 and prints its JSON again with the error, so capture stdout on its own and never run the script under `set -e`. A failed check is not the end of the run: carry on with the next probe.
 - **Harness rules:** guards for `instruction` steps and shared lists, settle and hover handling, `uncertain` steps and dev-tool overlays are in [references/harness.md](references/harness.md). Read it before the first run.
 - **Evidence:** `revyl device screenshot --out .verify/chaos/<run-id>/<NN>-<probe>.png` at each decisive moment; `record` on iOS and Android for timing bugs; `logs` and `perf` when the app misbehaves; `revyl device report --session-id <id> --json` afterwards for every step and its reasoning.
@@ -111,22 +111,20 @@ Rate each finding S1 (critical: data loss, a leak, money moved twice, a user loc
 
 Reproduce every S1 and S2 finding once more, with that probe alone, in a fresh session, before you report it. That session may also redo probes whose first run was inconclusive because of the harness, and the report says so. Likewise a run the harness cut short (a lost session, a script bug) may be rerun once for the probes that didn't run; keep both session links. Before that rerun, dry-run the fixed script locally against the same pages. Never plan to adopt paid work started by an attempt that is exiting: its `EXIT` trap will cancel it. Report it and say "reproduced 2 of 2" or "1 of 2". Don't rerun anything else: every step is billed.
 
-The verdict:
+Classify the evidence internally:
 
 - **FAIL:** any S1 or S2 finding.
 - **PASS:** the baseline passed, most probes ran, and no finding is above S3. Findings at S3 and S4 are listed, not hidden.
 - **INCONCLUSIVE:** the baseline couldn't run (the environment doesn't run the change yet, such as `screen_ax_unsupported`; sign-in; nothing reachable; a session that wouldn't start twice; a plan refusal), or most probes were inconclusive.
 
-## 6. Clean up, confirm the end, and report
+## 6. Clean up and confirm the end
 
-1. Confirm the cleanup deleted every prefixed record and the run's web app, every run you started is terminal, and the session ended: `revyl device report --session-id <id> --json` reads it without opening anything.
-2. Report with the verdict block and findings table in [references/report.md](references/report.md), and attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`, which is gitignored.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). It leads with photos: each finding's proving screen first, captioned with its id, severity and what happened (`✗ F1 S2 · two rows from one click`), paired with the baseline when helpful; keep other examples in the details. With no findings, one line `No findings.` under the photos. Every probe, its result and the findings table (finding, severity, probe, what happened, the step that shows it) go in the `<details>`. On the kit page, finding ids and severities in captions and rows carry `inline-reason`, and the probes become the bound table of validations.
+Confirm the cleanup deleted every prefixed record and the run's web app, every run you started is terminal, and the session ended: `revyl device report --session-id <id> --json` reads it without opening anything.
 
-List what the CLI can't do yet under "Not covered" (offline, a return to the first tab, hover, file pickers and more; see [references/harness.md](references/harness.md)), and don't reach for another tool to fake it.
+Keep the [supporting evidence](references/report.md) under `.verify/chaos/<run-id>/`. Leave scripts out of commits unless asked.
 
-## More
+## 7. Show the consequence
 
-- `revyl device <command> --help` documents every command and flag.
-- /verify proves a change works; /chaos tries to break a flow. Run /verify first when both apply.
-- For an attack suite that must run unattended in CI, run the same `revyl` commands in a CI step, or save the probes as a Revyl test and run it with `revyl test run` or `revyl workflow run`.
+“One double-click created two projects.” Crop the duplicate rows in the same list and link the image to that session. Confirm distinct server IDs first. When only the records prove the duplicate, use the sentence alone, not a success toast. Avoid claiming the flow is safe if a probe couldn’t run. Say which interruption you couldn’t check.
+
+Use the [canvas](references/revyl-artifact.md) for the strongest supported finding, not a list of probes.

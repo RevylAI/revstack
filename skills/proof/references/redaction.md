@@ -56,6 +56,6 @@ Only `*.masked.*` files go into the page. Screen coordinates in the report are i
 
 ## The leak check
 
-Run the [shared leak check](revyl-artifact.md#the-leak-check) on the finished `proof.html` and `summary.md`, and for an artifact on its folder, captured preview and each saved `query-*.json`. Any hit stops the hand-off and the push until it's fixed.
+Run the [shared leak check](revyl-artifact.md#the-leak-check) on the finished `proof.html`, `handoff.md` and `summary.md`, and for an artifact on its folder, captured preview and each saved `query-*.json`. Any hit stops the hand-off and the push until it's fixed.
 
 The check reads text only. Screenshots and the clip are cleared by looking at them, every one, after masking.

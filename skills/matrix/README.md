@@ -1,19 +1,15 @@
 # Matrix
 
-Runs one mobile flow across the devices and settings your users actually have, and finds the cells where it breaks: a button pushed off screen at the largest text size, a label that vanishes in dark mode, a layout that falls apart in landscape, a crash on one OS version. The agent plans up to 8 cells around one baseline, starts each Revyl cloud device with that cell's settings before the app opens, replays the flow with the `revyl` CLI, checks layout and readability against the baseline, and ends with one verdict and a grid of per-cell results with screenshots.
-
-![/matrix card: the prompt /matrix the cart flow, its three steps, and a grid of four iOS cart screenshots where the extra-large text cell is outlined red, with a FAIL badge](images/matrix.png)
-
-*/matrix caught clipped cart buttons at the largest text size; dark mode and landscape didn't apply to this app.*
+Runs the same mobile flow in a fresh device session for each of up to eight configurations. Compares each with the baseline and shows which setting changed the result, such as extra-large text clipping a button.
 
 ## Structure
 
-- `SKILL.md` - Authorization and bounds, pinning the build and the change, planning, the dry run and smoke session, judging cells, and the verdict
+- `SKILL.md` - Scope, execution, evidence and what to show
 - `references/`
   - `axes.md` - Every axis, its values, its `revyl device start` flag, and per-platform limits
-  - `cell-script.md` - The script that runs one cell, how to read each step's JSON, and saved-test cells
-  - `report.md` - The verdict block and the per-cell grid
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `cell-script.md` - The script that runs one cell, how to read each step's JSON, and session cleanup
+  - `report.md` - Evidence behind the observation
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and abstract
 
 ## When to use

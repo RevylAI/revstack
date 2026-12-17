@@ -58,4 +58,4 @@ revyl run perf "$SID" --id-kind session --json --intent "$INTENT" > "$OUT/perf-f
 
 - Don't use `set -e`: a failed step exits non-zero and prints `Error: …` on stderr; it's evidence to judge, not a reason to skip the stop.
 - Drop a relaunch whose `launch-N.json` `status` isn't `launched`.
-- `start.json` has `session_id` and `viewer_url`; the viewer needs a sign-in to the same Revyl organization.
+- `start.json` has `session_id` and `viewer_url`; keep the viewer private and link the verified finished report.

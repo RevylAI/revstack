@@ -42,7 +42,7 @@ step validation "Every label, price and icon on screen is readable against its b
 ```
 
 - Don't use `set -e`: a failed step exits non-zero, and it is evidence to judge, not a reason to skip the rest of the cell or the stop.
-- `start.json` has `session_id`, `viewer_url`, `device_model` and `os_version`. The viewer needs a sign-in to the same Revyl organization; share it as is, and never create public links unless the person asks.
+- `start.json` has `session_id`, `viewer_url`, `device_model` and `os_version`. Keep the viewer private; link the verified finished session report instead.
 - `--timeout` counts idle seconds between steps; `screenshot` doesn't reset it.
 
 ## Reading a step
@@ -57,14 +57,3 @@ Each `NN-<type>.json` holds the step's JSON; a failed step prints it again with 
 | `step_output.status_reason` | The reason to quote; for an instruction it names a crash when the agent saw one |
 | `step_output.reasoning` | The reason to quote when `status_reason` is empty, which it usually is for a validation |
 | `step_output.reflections[]` | Corrective attempts; after one, quote the last entry's `reasoning` |
-
-## Saved-test cells
-
-When the flow is a saved test that can't be replayed step by step, run the test per cell (device, OS version and orientation only):
-
-```bash
-revyl test run <test-id> --build-id <build_id> --device-model "iPhone 16" --os-version "iOS 18.5" \
-  --orientation landscape --no-open -t 900 --json --intent "revstack /matrix $RUN cell $CELL: run the saved test"
-```
-
-It waits for the run and prints one JSON object: `success`, `status`, `task_id`, `report_url`, `build_version` and, on failure, `error_message`. `revyl test report <task_id> --json` has the step breakdown. `revyl test run` has no appearance, text-size or accessibility flags, so list those cells under Not covered.

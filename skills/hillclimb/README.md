@@ -1,17 +1,18 @@
 # hillclimb
 
-Improves one goal a person can see, such as a flow's time, a check's pass rate or a screen's memory, from first principles and bottom up. The agent states the goal and measures a baseline with the `revyl` CLI on a Revyl cloud browser, iOS simulator or Android emulator (or on this machine when the metric is local), breaks the number into its parts, and changes the one part that matters most. Each attempt is one bounded change, remeasured under the same conditions, kept only when the numbers beat the noise and every guardrail holds, and otherwise reverted by reversing that attempt's own diff, never the person's other work. It stops on the target, the budget or no progress, and ends with PASS, FAIL or INCONCLUSIVE, the session links and a climb table of every attempt.
+Improves one user-visible goal on a non-production target or locally. Measures the baseline, changes one cause at a time, keeps only improvements beyond noise that preserve the guardrails, and shows the final remeasurement against the target.
 
 ## Structure
 
-- `SKILL.md` - Authorization and bounds, the goal and baseline, finding the cause, one change at a time, stop rules and the verdict
+- `SKILL.md` - Scope, execution, evidence and what to show
 - `references/`
-  - `climb.md` - Snapshot and undo that never touch unrelated work, a measurement script, and the climb table
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `climb.md` - Snapshot and undo that never touch unrelated work, a measurement script, and the measurement record
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and summary
 
 ## When to use
 
+- "/hillclimb Store on Android staging. Only improve the time from tapping Search to the first result. Target a median under 2 seconds, keep the same results and don't edit the backend."
 - "/hillclimb the search flow's time on the preview, target under 4 s"
 - "Get the onboarding check passing reliably, one fix at a time"
 - "Hill-climb the list screen's memory on Android without breaking the flow"

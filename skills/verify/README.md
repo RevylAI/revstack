@@ -1,15 +1,11 @@
 # Verify
 
-Proves the current change works the way a user would see it. The agent reads the diff, picks the platform (a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac), writes 1 to 4 checks, drives one bounded session step by step with the `revyl` CLI, and ends with one PASS, FAIL or INCONCLUSIVE verdict, the session link and what was checked. Only a check decides the verdict, and every session it starts is stopped.
-
-![/verify card: the prompt /verify, its three steps, four passing checks for finding a session by its ID, and the masked Sessions search screenshot with a PASS badge](images/verify.png)
-
-*/verify proved Sessions search finds a session by its short or full ID: 4 checks, PASS.*
+Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI and shows the state that answers the main check. A session that merely ran proves nothing.
 
 ## Structure
 
-- `SKILL.md` - Working out what changed, setup, putting the change where Revyl can reach it, running the checks, the verdict, and what to do on a fail or inconclusive
-- `references/revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+- `SKILL.md` - Scope, execution, evidence and what to show
+- `references/revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 
 ## When to use
 

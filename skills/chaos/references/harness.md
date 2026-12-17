@@ -22,7 +22,7 @@ What goes wrong in the harness before anything goes wrong in the product, and ho
 
 ## What the CLI can't do yet
 
-List these under "Not covered" when a flow needs them; don't reach for another tool to fake them:
+Explain these gaps when a flow needs them; don't reach for another tool to fake them:
 
 - Offline, slow or flaky network on any platform. When you do get to test offline elsewhere, remember that many apps pause their own requests while offline (TanStack Query does by default) and send them on reconnect: that's the app, not the network emulation.
 - Returning to the first tab after the page opened a second one, and focus or visibility changes between tabs.
@@ -32,4 +32,4 @@ List these under "Not covered" when a flow needs them; don't reach for another t
 - Which request a web page sent: `requests` has no method and may show only generic route patterns, so exactly-once is judged from the server.
 - Blocking a request before it leaves (the tripwire can only notice it afterwards).
 - A double click on the web faster than `double-tap`, or three or more clicks in one burst.
-- Choosing a file in a page's file picker (`<input type=file>`) on the web. Attack an upload flow through the product's own CLI or API instead, and list the picker probes (refresh mid-upload, cancel while it inspects, wrong type) under Not covered.
+- Choosing a file in a page's file picker (`<input type=file>`) on the web. Attack an upload flow through the product's own CLI or API instead, and list the picker probes (refresh mid-upload, cancel while it inspects, wrong type) as untested.

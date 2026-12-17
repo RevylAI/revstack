@@ -42,17 +42,6 @@ The default plan is at most 3 skills and 45 device-minutes. Keep the riskiest sk
 
 `/proof quick` is /verify only. `/proof --only <skills>` is exactly those skills, still within the default budget unless the person gave a bigger one.
 
-## The plan block
+## Explain the plan before starting
 
-Print it before the first billed session. The page shows the same table with each skill's verdict in place of its runs and minutes.
-
-```markdown
-**Plan for <base>..<head>** (<pull request>), budget 45 device-minutes
-| Skill | Why (8 words or fewer) | Runs | Minutes |
-| --- | --- | --- | --- |
-| /verify | Always | New session | ~10 |
-| /chaos | Concurrent tab handling in the web runtime | Reuse <run id> | 0 |
-| /repro | Claims to fix <bug> | New session | ~20 |
-Skipped: /matrix, /perf, /explore — <why, in a few words>
-Total: ~30 of 45 device-minutes, one session at a time.
-```
+“Checking the fix and reproducing the original bug should take about 30 of the 45 device-minutes. I’ll reuse the existing session for the tab conflict.” State why any important area is out of scope. Never include /monitor, even via `--only`.

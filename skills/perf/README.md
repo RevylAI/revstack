@@ -1,19 +1,15 @@
 # Perf
 
-Finds out whether a mobile build got slower, heavier or chattier than the one before it. The agent runs the same flow on the same Revyl cloud device model for the candidate build and a baseline (the newest build on main, the previous build, or a build id), times relaunches, reads CPU, memory and FPS from Revyl's performance capture, records the flow's network calls, and compares the two against regression thresholds. It ends with one verdict and a table of numbers with deltas.
-
-![/perf card: the prompt /perf relaunch time vs main, its three steps, baseline-to-candidate deltas with relaunch +31% in red, the relaunch chart, and a FAIL badge](images/perf.png)
-
-*/perf caught a 31% slower relaunch on the candidate build while CPU, memory and FPS held.*
+Measures the same mobile flow on matched devices. Compares relaunch time, CPU, memory, FPS and network calls against a baseline or budget. Shows the measured difference and checks a regression again before calling it.
 
 ## Structure
 
-- `SKILL.md` - Authorization and bounds, pinning the builds and the change, the dry run and smoke session, judging regressions, and the verdict
+- `SKILL.md` - Scope, execution, evidence and what to show
 - `references/`
   - `metrics.md` - Every metric, its source, its default threshold, and the JSON fields to read
   - `measure-script.md` - The script that measures one build and stops its session
-  - `report.md` - The verdict block and the comparison table
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `report.md` - Evidence behind the observation
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and abstract
 
 ## When to use

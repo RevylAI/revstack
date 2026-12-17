@@ -1,13 +1,13 @@
 ---
 name: verify
-description: Use on "/verify", "verify my change", "check that this works end to end" or "prove the PR works". It verifies the current change in this repository on Revyl, or a URL or app the user names. You read the diff to see what changed (an iOS or Android app, a website, a signed-in flow, or an app or tool that runs on a Mac), pick the platform, drive one Revyl session step by step with the revyl CLI, and end with one verdict, pass, fail or inconclusive, with the session link and what was checked.
+description: Use on "/verify", "verify my change", "check that this works end to end" or "prove the PR works". It verifies the current change in this repository on Revyl, or a URL or app the user names. You read the diff to see what changed (an iOS or Android app, a website, a signed-in flow, or an app or tool that runs on a Mac), pick the platform, drive one Revyl session step by step with the revyl CLI and show what the checks established.
 ---
 
 # /verify
 
-Prove the current change works the way a user would see it, on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac, and end with one verdict. You drive the session yourself with the `revyl` CLI, one command per step; `revyl device --help` and `revyl computer --help` list every command.
+Prove the current change works the way a user would see it, on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac. You drive the session yourself with the `revyl` CLI, one command per step; `revyl device --help` and `revyl computer --help` list every command.
 
-Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start. It also publishes the result page inside your Revyl organization (§5), and nothing else.
+Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start. It also publishes the result page inside your Revyl organization (§7), unless the request is private, read-only, Markdown-only or part of /proof.
 
 ## 1. Work out what changed
 
@@ -57,7 +57,7 @@ revyl device stop --session-id "$SID" --wait --json --intent "verify: done, rele
 
 A value the CLI accepts locally can still provision a session before the worker refuses it. When you dry-run, use only inputs the CLI is documented to refuse, and treat any other dry-run start as billed.
 
-`start` prints the `session_id` and the session link (`viewer_url`); keep both. Pass `--session-id <id>` on every later command: without it, a command acts on whichever session this directory last started, which may not be yours.
+`start` prints the `session_id`; keep it. Link only the verified finished report. Pass `--session-id <id>` on every later command: without it, a command acts on whichever session this directory last started, which may not be yours.
 
 A web session needs a Revyl web app (`--app <web app id>`). Create one once with `revyl app create --name <name> --platform web --json` and reuse its `id`, or put it in `build.profiles.<name>.web.app_id` in `.revyl/config.yaml` so `start` reads it from there. An app stays in the organization: delete one this run created with `revyl app delete <id> --force --json` (without `--force` it asks for confirmation, even with `--json`).
 
@@ -77,7 +77,7 @@ A web session needs a Revyl web app (`--app <web app id>`). Create one once with
 - Screenshots go to `.verify/`, which you can gitignore. CLI output can print the page's host, so keep a private preview host out of anything you publish.
 - **Always stop the session**, including after a failure: `revyl device stop --session-id <session_id> --wait`, or `revyl computer stop <computer_session_id>`. `--timeout` (idle seconds) is the backstop if you can't. A stop warning that cleanup isn't confirmed is common: `revyl device report --session-id <id> --json` showing `session_status` `completed` or `failed` settles it.
 
-## 5. Report one verdict
+## 5. Read the checks
 
 Only a check decides the verdict, never a step that merely ran.
 
@@ -88,18 +88,6 @@ Read each check's JSON. `revyl device validation` prints `{success, step_output:
 - **Inconclusive:** a check exited non-zero with no `validation_result` (such as `step_failed` or `validation_result_missing`), or anything else stopped the run before its checks answered: the environment doesn't run the change yet (such as `screen_ax_unsupported`), an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
 
 On a cloud Mac, `revyl computer validation` prints `status` instead: `passed` is a pass, `failed` a fail (quote `status_reason`), and `uncertain` is inconclusive. Its reasons can be a bare score, so pair a passing check with one false control statement, and read the screenshot yourself.
-
-Report it like this:
-
-```markdown
-**Verdict: PASS | FAIL | INCONCLUSIVE**: <one sentence>
-- Change: <branch or pull request>, <commit>
-- Session: <the session link (`viewer_url`); on a cloud Mac, the `computer_session_id`, plus the `viewer_url` of any Safari session that ran inside it>
-- Checked: <each check, ✓ or ✗, with Revyl's reason for a ✗>
-- Not covered: <anything you couldn't check, and why>
-```
-
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the run's files under `.verify/verify/<run-id>/`. Lead with the screen or comparison that proves the verdict. Keep the other evidence and each validation’s text, step and reason in the `<details>`. On the command-line route no session ran: each assertion is a short line under the verdict with the command's output behind it, the page has no session or snapshot line, and the kit page doesn't apply.
 
 ## 6. On a fail or inconclusive, read the session's report
 
@@ -117,6 +105,8 @@ Then hand back the result page by [references/revyl-artifact.md](references/revy
 
 Change one thing and run the failed check once more, at most. Every step runs Revyl's agent again and is billed, so don't rerun to probe.
 
-## More
+## 7. Show the answer to the main check
 
-`revyl device <command> --help` documents every command and flag. For a check that must run unattended in CI, run the same `revyl` commands in a CI step, or save it as a Revyl test and run it with `revyl test run` or `revyl workflow run`.
+“Searching by the short ID returned exactly one session.” On the [canvas](references/revyl-artifact.md), show the masked result count with the search field, linked to the session that demonstrated it. If sign-in blocked the search, say that instead. For CLI-only changes, quote the safe observed result without inventing a screen or session.
+
+Keep the revision, checks, step evidence, reasons and gaps under `.verify/verify/<run-id>/`. Link verified device reports in the handoff; identify a Mac by its `computer_session_id`.

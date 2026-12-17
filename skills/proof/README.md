@@ -1,20 +1,16 @@
 # Proof
 
-The one command to prove a change. The agent reads the current change, plans which revstack skills it needs (/verify always, plus /chaos, /repro, /matrix, /perf or /explore when the diff calls for them), prints the plan and a device-minute budget before anything billed, runs each skill by its own instructions one session at a time, reusing finished runs of the same change, and publishes one proof page as a Revyl artifact in the person's organization, its numbers bound to the session reports, with an overall PASS, FAIL or INCONCLUSIVE verdict, one line per skill, a table of the checks, one Not covered list, and a short Markdown summary for the pull request. When the CLI or backend can't take artifacts, it builds one self-contained HTML page with the screenshots and clip inlined instead. Everything is collected with the `revyl` CLI, redacted, and never upgraded.
-
-![/proof card: the prompt /proof, its three steps, and a plan of /verify planned and passing with /chaos and /repro not needed, flowing into the published proof page with a PASS badge](images/proof.png)
-
-*/proof planned /verify for the diff, ran it on Revyl and published one PASS proof page as a Revyl artifact.*
+Plans a pre-merge sweep from the diff. Runs /verify and only the additional checks the change needs within the agreed device-minute budget, one session at a time. Shows the decisive moment, with redacted supporting evidence and a short pull request summary. Never starts /monitor.
 
 ## Structure
 
-- `SKILL.md` - What /proof may do, reading the change, planning and budgeting, running each skill, the overall verdict, and handing back the page
+- `SKILL.md` - Planning, budgets, evidence collection and one frame for the change
 - `references/`
-  - `plan.md` - The signals for each skill, reusing finished runs, minute estimates, and the plan block
+  - `plan.md` - The signals for each skill, reusing finished runs, minute estimates, and the example plan
   - `collect.md` - The CLI commands for each kind of evidence, per session type and per skill
   - `redaction.md` - What to mask, the text filter, boxing out screenshots and clips, and the leak check
-  - `page.md` - Which form, the evidence index, session checks, self-contained fallback and summary template
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `page.md` - Which form, the evidence index, session checks, self-contained fallback and short summary
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and abstract
 
 ## Requirements
@@ -29,4 +25,4 @@ The one command to prove a change. The agent reads the current change, plans whi
 - "Prove this PR before I merge it"
 - "/proof quick"
 - "/proof --only verify,chaos"
-- "Make a proof page from session d437c539-8e4d-45cb-aad9-5f88dca32cc7 and post it on the PR"
+- "Make a proof page from session <session-id> and post it on the PR"

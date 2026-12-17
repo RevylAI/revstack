@@ -1,11 +1,11 @@
 ---
 name: explore
-description: Use on "/explore", "explore my app", "map the app", "what screens and flows does this build have", "find dead ends and crashes" or "is anything unreachable". It runs one bounded Revyl exploration of an iOS, Android or web build through the revyl CLI (revyl explore run, bounded by explorers and minutes) and reads the result from revyl atlas. It returns the screens and flows found, crashes, dead ends, screens the app has but this run couldn't reach, and suspicious states, each with a screenshot, and ends with one verdict, pass, fail or inconclusive, the exploration and session links, and what wasn't covered.
+description: Use on "/explore", "explore my app", "map the app", "what screens and flows does this build have", "find dead ends and crashes" or "is anything unreachable". It runs one bounded Revyl exploration of an iOS, Android or web build through the revyl CLI (revyl explore run, bounded by explorers and minutes) and reads the result from revyl atlas. It returns the screens and flows found, crashes, dead ends, screens the app has but this run couldn't reach, and suspicious states, each with a screenshot and shows one decisive state linked to its device session.
 ---
 
 # /explore
 
-Let Revyl's explorers loose on one build for a bounded time and come back with a map: the screens they reached, the flows they walked, and every place the app crashed, trapped the user, or showed something wrong. You start one exploration, watch its clock, read the map it built from Revyl's Atlas, check each problem against its screenshot and the explorer's own steps, confirm a crash once, and end with one verdict.
+Let Revyl's explorers loose on one build for a bounded time and come back with a map: the screens they reached, the flows they walked, and every place the app crashed, trapped the user, or showed something wrong. You start one exploration, watch its clock, read the map it built from Revyl's Atlas, check each problem against its screenshot and the explorer's own steps, confirm a crash once, and show where the path ended.
 
 /explore runs on the `revyl` CLI, one command per step. Pass `--json` and `--intent "<what this step is for>"` on every call, and `--session-id <id>` on every device call after `start`, `stop` included: without it a command acts on whichever session the directory last started. Read results from the JSON fields named here. On a non-zero exit, `device` commands may print the reason only on stderr, so keep stderr in its own file and read both.
 
@@ -14,10 +14,10 @@ Let Revyl's explorers loose on one build for a bounded time and come back with a
 - **One exploration, bounded.** Invoking /explore is the go-ahead for one exploration with **one explorer** (one device session) for at most **10 minutes** (`--max-duration 10m`), and one short device session to confirm a crash. More explorers or more time need the person's word: each explorer is a billed session, and the CLI's defaults (3 explorers, 30 minutes) are too big for an unasked run.
 - **It stops on time.** The run starts with `--no-wait`, so you hold its `run_id` from the first second; you poll it, and cancel it with `revyl explore cancel <run-id>` if it outlives its bound by 5 minutes or the script dies. Without `--no-wait`, the CLI prints the `run_id` only at the end, and its own `--timeout` only stops waiting while the exploration keeps running.
 - **The explorer acts like a user.** It taps, types and navigates, so tell it what's off limits in `--instructions`: never place an order, pay, send a message or email, invite anyone, or delete data. Explore builds pointed at a preview, dev or staging backend, never one that writes to production.
-- **Signed-in areas need a way in.** Pass sign-in guidance with `--auth-instructions` and credentials only as stored launch variables (`--launch-var <key>`); never put a password in instructions, `--intent` or the report. Without them, the signed-in part of the app goes under Not covered.
+- **Signed-in areas need a way in.** Pass sign-in guidance with `--auth-instructions` and credentials only as stored launch variables (`--launch-var <key>`); never put a password in instructions, `--intent` or the report. Without them, explain which signed-in areas were inaccessible.
 - **Publishes its result page inside the person's organization,** a Revyl artifact only its members can open, and nothing else: it never posts the page anywhere or makes a session public. Skipped when the person asks for Markdown only, or when /proof runs /explore.
 - **Never fabricate a finding or a pass.** A crash, dead end or suspicious state is reported only with its evidence: the explorer's step and its reason, and a screenshot you have read.
-- **Signed links and hosts stay out.** Atlas JSON carries signed screenshot URLs and session reports carry signed media URLs: strip every `*_url` field except `report_url` and `viewer_url` before you save JSON ([references/reading-results.md](references/reading-results.md#strip-signed-links)). For a private web origin, filter its hostname out of everything you keep.
+- **Signed links and hosts stay out.** Atlas JSON carries signed screenshot URLs and session reports carry signed media URLs: strip every `*_url` field except the verified `report_url` before you save JSON ([references/reading-results.md](references/reading-results.md#strip-signed-links)). For a private web origin, filter its hostname out of everything you keep.
 
 ## 1. Pick the app, the build and the bounds
 
@@ -50,8 +50,14 @@ Sort the evidence into screens, flows, crashes, dead ends, unreachable screens a
 - **PASS:** the exploration completed, mapped more than the entry screen, and found nothing above a suspicious state that a user can recover from.
 - **INCONCLUSIVE:** the build doesn't contain the change, the exploration failed or was cancelled before mapping more than a screen or two, the explorer spent the run stuck at sign-in or setup, or Atlas processing failed.
 
-## 6. Confirm the end and report
+## 6. Confirm the end
 
-1. `revyl explore status <run-id> --json` shows a final `execution_status`, every `explorer_sessions[].session_status` has ended, and the crash-confirmation session's `stop.json` says `stopped: true` (if not, stop it once more, then `revyl device report --session-id <id> --no-steps --json` must show `session_status` `completed` or `failed`).
-2. Report with the verdict block and the findings table in [references/report.md](references/report.md), and attach the screenshot of every finding. Artifacts stay under `.verify/explore/<run-id>/`; scripts stay out of commits unless the person asks.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md), with the explorer's `device_session_id` as its session. The photos lead: each crash, dead end or suspicious state, captioned with its id and what went wrong, paired with the preceding state when helpful; keep additional screens in the details. With no findings, one line `No findings.` under the photos. The findings table and the screens and flows go in the `<details>`. On the kit page, finding ids and the counts from the Atlas graph carry `inline-reason`.
+`revyl explore status <run-id> --json` shows a final `execution_status`, every `explorer_sessions[].session_status` has ended, and the crash-confirmation session's `stop.json` says `stopped: true` (if not, stop it once more, then `revyl device report --session-id <id> --no-steps --json` must show `session_status` `completed` or `failed`).
+
+Keep the [supporting evidence](references/report.md) under `.verify/explore/<run-id>/`. Leave scripts out of commits unless asked.
+
+## 7. Show where the path ended
+
+“Opening Account closed the app both times.” Use the crash dialog from the confirming session and link it to that report. If only the explorer saw it, say so and link that session instead. A screen the explorer never reached isn’t a dead end. Say where the path stopped and what prevented the next step.
+
+The [canvas](references/revyl-artifact.md) needs one state, not the entire map.

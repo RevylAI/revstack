@@ -1,20 +1,16 @@
 # repro
 
-Turns a bug report into a yes or no. The agent reads the report into a checkable claim, confirms the environment runs the code the report is about, reproduces the bug on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac with the `revyl` CLI, and tries at most three one-change variations. It ends with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE, the minimal steps and how often they trigger the bug, a recording, and the logs and network requests from around the failure.
-
-![/repro card: the prompt with the bug report, its three steps, before and after screenshots with the stale breadcrumb ringed, a +1 s to +38 s timeline, and a REPRODUCED badge](images/repro.png)
-
-*/repro reproduced the stale workflow breadcrumb after a rename, 2 of 2, and showed only a reload fixes it.*
+Turns a report into an observable claim, follows the reported steps on the matching Revyl device or Mac, then tries up to three variations. Shows what happened, how often and what cleared the problem.
 
 ## Structure
 
-- `SKILL.md` - The rules and the end-to-end workflow, from claim to verdict
+- `SKILL.md` - Scope, execution, evidence and what to show
 - `references/`
-  - `reading-reports.md` - Pulling evidence from failed runs, sessions, issues and the code
+  - `reading-reports.md` - Reading supplied session evidence, issues and code
   - `evidence.md` - Recordings, logs, requests and the screenshot burst, per platform
   - `variations.md` - What to change in each of the three variations, and how
   - `run-script.md` - A crash-proof run script that always stops its session and deletes its records
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and summary
 
 ## Requirements
@@ -26,5 +22,5 @@ Turns a bug report into a yes or no. The agent reads the report into a checkable
 
 - "Can you repro REV-123?"
 - "Users say the breadcrumb keeps the old name after a rename. Is that real?"
-- "This test failed in CI last night. Reproduce it on the same device"
+- "This session showed a crash. Reproduce it on the same device"
 - "Does the checkout crash still happen on the latest build?"

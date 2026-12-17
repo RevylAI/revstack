@@ -1,6 +1,6 @@
 # The stress loop
 
-One session, one pass after another, every read saved. Fill in the flow's steps and the server read for your app; keep the rest. Run it as `timeout -s TERM 20m bash loop.sh`, never under `set -e`: a failed validation exits non-zero and the loop must carry on.
+One session, one pass after another, private measurements. This is a template. Set the agreed platform, passes, pause and deadline. Fill in the flow, server read, focused checks and all stop rules from SKILL.md before the next pass. Run under the agreed limit (default `timeout -s TERM 20m bash loop.sh`), never under `set -e`: a failed validation exits non-zero and must be classified before deciding whether to continue.
 
 ```bash
 #!/usr/bin/env bash
@@ -15,7 +15,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT   # a TERM from the outer limit ends the loop; EXIT then cleans up once
 
-revyl device start --platform android --app-id "$APP" --open=false --timeout 300 --json \
+revyl device start --platform android --build-version-id "$BUILD_ID" --open=false --timeout 300 --json \
   --intent "stress: start the run's one session" > "$OUT/start.json" 2> "$OUT/start.err" || exit 3
 SID=$(jq -r .session_id "$OUT/start.json"); echo "$SID" > "$OUT/sessions.txt"
 
@@ -28,7 +28,7 @@ for i in $(seq 1 "$PASSES"); do
   revyl device perf --no-follow --session-id "$SID" --json --intent "stress: pass $i memory" > "$P/perf.json" 2>&1   # iOS and Android only
   revyl device screenshot --session-id "$SID" --out "$P/end.png" --json --intent "stress: pass $i evidence" > /dev/null 2>&1
   # count this pass's records on the server, by ids, into "$P/records.json"
-  [ "$(jq -r '.step_output.validation_result // "none"' "$P/check.json")" = "true" ] || [ "$i" -gt 1 ] || exit 4   # pass 1 must hold
+  [ "$(jq -r '.step_output.validation_result' "$P/check.json")" = "true" ] || [ "$i" -gt 1 ] || exit 4   # pass 1 must hold
   revyl device wait --duration-ms 500 --session-id "$SID" --json --intent "stress: keep the session alive" > /dev/null 2>&1
   sleep "$PAUSE"
 done
@@ -39,4 +39,4 @@ done
 - **Memory:** the RSS field `perf.json` prints for the app; a web session reports none, so it is "not measured" there.
 - **Records:** compare each pass's ids with the one before it; one new id per pass is "exactly once".
 
-After the loop, check `stop.json` says `stopped: true` (stop once more if not), then confirm the end with `revyl device report --session-id "$SID" --json`.
+Read the boolean explicitly: false is different from missing. Never start another pass before evaluating the stop rules. After the loop, check `stop.json` says `stopped: true` (stop once more if not), then confirm the end with `revyl device report --session-id "$SID" --json`.
