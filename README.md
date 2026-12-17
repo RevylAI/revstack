@@ -8,6 +8,25 @@ Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with
 
 “Extra-large text clipped the quantity buttons.” One sentence explains the result. When a picture helps, one masked crop opens the exact finished device session. When the numbers tell the story, the words stand alone. Supporting checks and gaps stay outside the frame.
 
+## See it run
+
+Select a card to open the skill. The first seven show earlier Revyl sessions. The five labeled examples illustrate the newer skills, not live results.
+
+<table>
+<tr><td width="50%" valign="top"><a href="skills/proof/README.md"><img src="skills/proof/images/proof.png" alt="/proof: A plan for a pull request and the resulting proof page"></a><br><code>/proof</code> Plan the checks a change needs and bring their evidence together.</td>
+<td width="50%" valign="top"><a href="skills/verify/README.md"><img src="skills/verify/images/verify.png" alt="/verify: A short ID returning one matching session"></a><br><code>/verify</code> Check the change in one device session, from short ID to search result.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/chaos/README.md"><img src="skills/chaos/images/chaos.png" alt="/chaos: A conflict after two tabs edit the same record"></a><br><code>/chaos</code> Try interruptions and conflicting edits, then see what the server saved.</td>
+<td width="50%" valign="top"><a href="skills/repro/README.md"><img src="skills/repro/images/repro.png" alt="/repro: The title changes after a rename but the breadcrumb stays stale"></a><br><code>/repro</code> Recreate a stale breadcrumb and see whether a reload clears it.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/matrix/README.md"><img src="skills/matrix/images/matrix.png" alt="/matrix: Cart controls clipped at the largest text size"></a><br><code>/matrix</code> Compare the cart across devices and text sizes to spot clipped controls.</td>
+<td width="50%" valign="top"><a href="skills/perf/README.md"><img src="skills/perf/images/perf.png" alt="/perf: Relaunch time compared across baseline and candidate builds"></a><br><code>/perf</code> Compare relaunch time on matched devices and confirm a slowdown.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/explore/README.md"><img src="skills/explore/images/explore.png" alt="/explore: A map of ten screens and a crash on the Account tab"></a><br><code>/explore</code> Map the paths through an app and trace a crash to the Account tab.</td>
+<td width="50%" valign="top"><a href="skills/hillclimb/README.md"><img src="skills/hillclimb/images/hillclimb.png" alt="/hillclimb: Illustration: median search time falls from 6.1 to 3.8 seconds"></a><br><code>/hillclimb</code> Improve search one change at a time and remeasure against a target.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/stress/README.md"><img src="skills/stress/images/stress.png" alt="/stress: Illustration: the seventh save creates two drafts"></a><br><code>/stress</code> Repeat a save on staging to find the first duplicate write.</td>
+<td width="50%" valign="top"><a href="skills/prove/README.md"><img src="skills/prove/images/prove.png" alt="/prove: Illustration: the saved action reopens as Shake instead of Tap"></a><br><code>/prove</code> Reopen a saved action on a candidate build to check the original fix.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/artifact/README.md"><img src="skills/artifact/images/artifact.png" alt="/artifact: Illustration: the undo menu shows Paste instead of Typing"></a><br><code>/artifact</code> Turn a finished session into one linked moment without rerunning it.</td>
+<td width="50%" valign="top"><a href="skills/monitor/README.md"><img src="skills/monitor/images/monitor.png" alt="/monitor: Illustration: a private read-only production checkout check"></a><br><code>/monitor</code> Check a live total with explicit approval, then stop before placing an order.</td></tr>
+</table>
+
 ## Available Skills
 
 ### proof
