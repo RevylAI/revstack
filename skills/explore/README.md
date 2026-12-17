@@ -1,20 +1,16 @@
 # Explore
 
-Maps an app build and finds where it breaks without anyone writing a test. The agent starts one bounded Revyl exploration with the `revyl` CLI, holds it to its time limit, reads the screens, transitions and flows the explorer found from the Atlas, and sorts them into crashes, dead ends, unreachable screens and suspicious states, each with a screenshot. It confirms a crash once in a short session and ends with one verdict.
-
-![/explore card: the prompt /explore the Android build, its three steps, a map of 10 screens with the Account tab crash in red, the crash dialog, and a FAIL badge](images/explore.png)
-
-*/explore mapped 10 screens and found that tapping Account crashes the Android app, 2 of 2.*
+Maps a build in one bounded Revyl exploration. Traces crashes, dead ends and suspicious states to the explorer’s device session, confirms a crash once and shows where the path stopped.
 
 ## Structure
 
-- `SKILL.md` - Authorization and bounds, pinning the build and the change, running, reading and classifying, and the verdict
+- `SKILL.md` - Scope, execution, evidence and what to show
 - `references/`
   - `run-script.md` - Starting, polling and cancelling one exploration
   - `reading-results.md` - The commands and JSON fields that describe what the explorer found, and the filter that strips signed links
   - `classify.md` - How to tell a crash, a dead end, an unreachable screen and a suspicious state apart, and how to confirm a crash
-  - `report.md` - The verdict block and the findings table
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `report.md` - Evidence behind the observation
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and abstract
 
 ## When to use

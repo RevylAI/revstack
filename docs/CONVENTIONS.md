@@ -8,9 +8,12 @@ Every revstack skill follows these rules, so a person who has used one already k
 - Pass `--json` on every call and read the JSON back (on a non-zero exit, `device` and `app` commands may print the reason only on stderr; `computer` commands print `{error, error_code}` JSON), and pass `--intent "<what this step is for>"` so every command records what the agent meant.
 - Pass `--session-id <id>` on every call after `start`, `stop` included: without it, a command acts on whichever session the directory last started.
 - Skills describe only what the released CLI ships. Every example runs as written, and `revyl <command> --help` is the reference.
-- When a skill needs something the CLI can't do, the skill says so under "Not covered" and the gap goes to the CLI as a request. A skill never fakes it with another tool. A check that must run unattended in CI uses the CLI too: the same `revyl` commands in a CI step, or a saved Revyl test run with `revyl test run` or `revyl workflow run`.
+- Prefer bounded device sessions for live checks and exact finished device reports for reuse. No persistent devices, scheduled runs or implicit /monitor calls. Use only explicitly supplied older exports if the request requires them. If a check isn't supported, explain the limitation rather than switching runtimes.
+- For a focused request, repeat the exact target, signal, limits and exclusions before acting. Ask when ambiguous. Don't substitute another environment, source or metric, and don't omit safety checks or strengthen a conclusion to fit the focus.
 
 ## 2. Picking the environment
+
+`/monitor` requires separate authorization for a precise view-only production check and session budget. `/prove` evaluates one claim on a candidate or confirmed rollout; production uses only existing evidence. `/artifact` never executes a flow. `/stress` and `/hillclimb` never target production.
 
 Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
 
@@ -25,7 +28,7 @@ Pick from facts, never from a branch name, and write down exactly what ran: a co
 
 ## 3. Sessions are the skill's job
 
-The person never names a machine, a snapshot or a session. The skill decides:
+Respect any pinned target or source. For authorized new sessions only:
 
 - **Start signed in** with the project's session profile (`--session-profile <name>` from `.revyl/config.yaml`), or `--cookies-file` on the web. Never type a password into a step or put one in a URL; `type --text-env <VARIABLE NAME>` types a secret without printing it. With no way to sign in, check only signed-out pages, or ask the person for one.
 - **Web sessions need a web app** (`--app <web app id>`, or `build.profiles.<name>.web.app_id`); `start` fails without one. A skill that opens a private or preview origin creates a web app with the run's prefix and deletes it when it ends (`revyl app delete <id> --force --json`; without `--force` it asks for confirmation even with `--json`), so the host doesn't stay behind in the organization.
@@ -41,24 +44,15 @@ The person never names a machine, a snapshot or a session. The skill decides:
 - Artifacts are publishable as written: no API keys, passwords, sign-in links or codes, viewer links that grant access, or private preview hosts. CLI output can print the target host, so filter the hostname out before it reaches a file, a log or a report.
 - Scripts stay out of commits unless the person asks.
 
-## 5. The verdict
+## 5. Show what happened
 
-Every skill ends with exactly one verdict and the session link:
+End each skill with a concrete example of the observation, the decisive evidence and what to say when the check is blocked. Show one sentence and, when it helps, one masked crop linked to the exact finished device session. Keep supporting provenance and limitations separate. Use [revyl-artifact.md](revyl-artifact.md). `/monitor` and production `/prove` give only a private observation and safe evidence links, not a page.
 
-```markdown
-**Verdict: PASS | FAIL | INCONCLUSIVE**: <one sentence>
-- Change or flow: <what was checked>, <commit, deploy sha or build>
-- Session: <the session link (`viewer_url`); on a cloud Mac, the `computer_session_id`>
-- Checked: <each check, ✓ or ✗, with the reason for a ✗>
-- Not covered: <what wasn't checked, and why>
-```
-
-- Only a check decides the verdict, never a step that merely ran. A check is a `revyl device validation` (or `revyl computer validation`), or state read from the server. A run that only acted is never a PASS.
+- Only a check decides the outcome, never a step that merely ran. A check is a `revyl device validation` (or `revyl computer validation`), or state read from the server. A run that only acted is never a PASS.
 - Read the check's fields, not its exit code alone. `revyl device validation`: `step_output.validation_result` `true` passes and `false` fails (quote `status_reason`; when it's empty, `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`); a non-zero exit with no `validation_result` is inconclusive. `revyl computer validation`: `status` `passed`, `failed`, or `uncertain` (inconclusive); its reason can be a bare score, so pair a passing check with one false control statement and read the screenshot. A step that ended `uncertain` may have worked: check it with a validation, never count it as passed or failed.
 - FAIL means a check about the product came out false. INCONCLUSIVE means something else stopped the run: the environment doesn't run the change yet (such as `screen_ax_unsupported`), a step Revyl couldn't run, a timeout, sign-in, config, a plan refusal, or nothing reachable to open.
 - Never fabricate a pass. Rerun at most once, with one change: every step is billed.
-- A skill may add sections after the verdict, such as `/chaos`'s findings table, but never changes these lines.
-- Then the skill hands back its result page, a Revyl artifact in the person's organization (a plain page with the run's numbers as a snapshot, or a kit page with bound numbers when the backend validates), or a local HTML file when the CLI can't publish, and adds one `Page:` line under the verdict. [revyl-artifact.md](revyl-artifact.md) is the procedure; each skill says only which rows its page adds.
+- These are internal decision rules, not a reply format. State the behavior, not a grade. Preserve inconclusive results in plain language. Never infer success from a completed session, a screenshot alone or a missing result.
 
 ## 6. Writing a skill
 

@@ -9,23 +9,8 @@
 | S3 medium | The user loses work or is misled, but can recover | Input lost after a rotation; a stale screen that hides a newer change |
 | S4 low | Cosmetic or confusing, with no harm | A stale label until reload; an unbounded name breaking a notification |
 
-## The report
+## Evidence behind the observation
 
-```markdown
-**Verdict: PASS | FAIL | INCONCLUSIVE**: <one sentence>
-- Flow: <the flow>, <commit, deploy sha or build>
-- Change: <base>..<head> or the pull request, and why this flow was picked (when the diff picked it)
-- Session: <the session link>
-- Checked: <each probe, ✓ or ✗, with the reason for a ✗>
-- Not covered: <each probe you didn't run, and why>
+For “One double-click created two projects,” compare the two server records with the expected single write. A duplicate-looking list alone can't establish that. Link the masked state to the exact device session.
 
-| # | Severity | Probe | What happened | Repro | Evidence | Changed area |
-| --- | --- | --- | --- | --- | --- | --- |
-| F1 | S2 | Double click | Two workflows were created from one double click | Open Create, fill a name, double-click Create | `04-double-click.png`; 2 rows named chaos-…-dbl | `CreateWorkflowDialog.tsx`: submit handler |
-
-Cleanup: <records, runs and sessions created, and their end state>
-```
-
-Fill "Changed area" with the changed file or area a finding most likely comes from, or `-` when it predates the change or the flow was named rather than picked from a diff.
-
-Attach the decisive screenshots. Artifacts stay under `.verify/chaos/<run-id>/`, which is gitignored.
+Keep probe, severity, minimal trigger, affected invariant, record evidence, reproduction count and cleanup together. Tie a finding to changed code only when supported. Note the baseline, build and skipped probes. Unconfirmed server state means explain the gap.

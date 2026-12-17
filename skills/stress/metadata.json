@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "organization": "Revyl",
   "date": "December 2026",
-  "abstract": "Checks the resilience of one flow the person names on a non-production environment they name, by running that flow a bounded number of times in a row (10 by default, at most 25) on one Revyl cloud browser, iOS simulator or Android emulator session driven with the revyl CLI. After every pass it checks that the flow still works, wrote exactly once, raised no server errors, and didn't slow down or keep memory, stops early on a broken baseline, a duplicate write or paid work past the budget, deletes its own prefixed test data, and ends with one PASS, FAIL or INCONCLUSIVE verdict, the session link and a per-pass table. It never targets production and never runs passes in parallel.",
+  "abstract": "Repeats the same flow in one bounded non-production device session, never in parallel. Checks each pass for broken behavior, duplicate writes, errors, slowdown and memory growth. Shows the first break or how many passes actually held.",
   "references": [
     "https://docs.revyl.com",
     "https://docs.revyl.com/cli",

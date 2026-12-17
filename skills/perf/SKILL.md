@@ -1,6 +1,6 @@
 ---
 name: perf
-description: Use on "/perf", "did this build get slower", "measure launch time / FPS / memory for <flow>", "compare performance with main" or "check this build for perf regressions". It measures one iOS or Android flow on a Revyl cloud device through the revyl CLI (relaunch time, CPU, memory and FPS from revyl device perf and revyl run perf, network calls from revyl device requests) and, given a baseline build (the newest build on main, or a build id), measures that too on the same device and compares. It ends with one verdict, pass, fail or inconclusive, a table of numbers with deltas against thresholds the person can set, the session links, and what wasn't measured.
+description: Use on "/perf", "did this build get slower", "measure launch time / FPS / memory for <flow>", "compare performance with main" or "check this build for perf regressions". It measures one iOS or Android flow on a Revyl cloud device through the revyl CLI (relaunch time, CPU, memory and FPS from live and finished session captures, network calls from revyl device requests) and, given a baseline build (the newest build on main, or a build id), measures that too on the same device and compares. Show the decisive observation with its device session evidence.
 ---
 
 # /perf
@@ -9,7 +9,7 @@ Find out whether a build is slower, heavier or chattier than the one before it. 
 
 /perf runs on the `revyl` CLI, one command per step. Pass `--json` and `--intent "<what this step is for>"` on every call, and `--session-id <id>` on every call after `start`, `stop` included: without it a command acts on whichever session the directory last started. Read results from the JSON fields named here. On a non-zero exit, `device` commands may print the reason only on stderr, so keep stderr in its own file and read both.
 
-/perf measures iOS simulators and Android emulators. `revyl device perf` reports nothing for a cloud browser or a cloud Mac, so neither is a /perf target: say so under Not covered.
+/perf measures iOS simulators and Android emulators. `revyl device perf` reports nothing for a cloud browser or a cloud Mac, so neither is a /perf target: explain the limitation.
 
 ## What invoking /perf authorizes, and what it never does
 
@@ -27,7 +27,7 @@ Find out whether a build is slower, heavier or chattier than the one before it. 
 2. **Baseline,** only if the person gave one: "main" or another branch is `revyl build list --app <app> --branch main --limit 1 --json` (`versions[0].id`, `versions[0].version`); "the previous build" is the next version after the candidate in `revyl build list --app <app> --branch <branch_name> --limit 2 --json`; a build id is used as is. Both builds must be the same app and platform.
 3. **Confirm the candidate runs the change.** Pick from facts, never from a branch name. Read each build's `versions[].metadata.commit_sha` from `revyl build list --app <app> --json` and write both down. When the person asks about a change, deepen a shallow clone (`git fetch --unshallow`) and run `git merge-base --is-ancestor <change commit> <candidate commit_sha>`. Components deploy separately, so when the flow's numbers depend on a backend or service change, read that component's release sha and check it the same way. Not an ancestor, or no commit sha or release sha you can find: INCONCLUSIVE, and don't start a session.
 4. **Device:** one exact `Model` and `Runtime` pair from `revyl device targets --platform <ios|android> --json`, the same for both builds.
-5. **The flow:** 2 to 6 steps, from a saved test (`revyl test inspect <test-id> --json`: `tasks[].step_type`, `tasks[].step_description`; replay `instruction`, `validation`, `navigate` and `wait` steps) or from the person's words. It ends in at least one validation, so you know both builds did the flow.
+5. **The flow:** use the person's exact journey or a supplied session to define 2 to 6 device steps. Replay the same actions and waits, ending with `revyl device validation` to confirm both builds reached the same state.
 6. **Thresholds:** the person's, or the defaults in [references/metrics.md](references/metrics.md). A metric regresses only when it crosses **both** its relative and its absolute floor.
 
 ## 2. Dry-run, then smoke-test what's new
@@ -47,7 +47,7 @@ Run the script in [references/measure-script.md](references/measure-script.md) o
 
 ## 4. Compare and judge
 
-Build one table: each metric for the candidate and the baseline, the delta (absolute and %), the threshold, and ✓ or ✗.
+Record each metric privately for both builds, its absolute and relative delta, threshold and whether it crossed both floors.
 
 | Row | When |
 | --- | --- |
@@ -63,8 +63,14 @@ Network: list new hosts and paths, ones that disappeared, and any request that n
 - **PASS:** both builds did the flow, every gated metric stayed within its threshold, and relaunch time plus at least one of CPU and memory were measured. With no baseline, PASS needs the person's budgets, and every measured metric within them.
 - **INCONCLUSIVE:** the candidate doesn't contain the change, a session didn't start, the flow failed on the baseline, the key metrics weren't measured, or there was neither a baseline nor a budget (report the numbers anyway).
 
-## 5. Confirm the end and report
+## 5. Confirm the end
 
-1. Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `perf-<run-id>-` records the flow created.
-2. Report with the verdict block and table in [references/report.md](references/report.md). Artifacts stay under `.verify/perf/<run-id>/`; scripts stay out of commits unless the person asks.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). The photos lead: the measured screen from each build's run (candidate, then baseline), captioned with its headline metric and whether it held (`✓ Candidate · launch within threshold`). The metrics are measured on this machine, not stored in Revyl: the comparison table as written in the report, the line saying so, and one session line per build go in the `<details>`. On the kit page their rows carry `inline-reason="measured on this machine with revyl device perf"`, the verdict line states the verdict in words with no numbers, and any reviewed validation rows are scoped to their own session.
+Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `perf-<run-id>-` records the flow created.
+
+Keep the [supporting evidence](references/report.md) under `.verify/perf/<run-id>/`. Leave scripts out of commits unless asked.
+
+## 6. Show the measured difference
+
+“Peak memory rose from 182 to 241 MiB and exceeded the budget twice.” Let the measured values stand alone. Link the baseline, candidate and confirmation sessions in the handoff. Only use a linked crop if it shows a visible consequence. When captures aren’t comparable, say what changed or which measurement was missing rather than calling a regression.
+
+Keep the [canvas](references/revyl-artifact.md) focused on the requested metric.

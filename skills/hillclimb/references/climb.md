@@ -22,7 +22,7 @@ An attempt whose diff is empty changed nothing: it isn't an attempt. If `git dif
 
 ## One measurement, the same every time
 
-Wrap the measured commands in a script that runs one repeat, saves every JSON it reads, and always stops its session:
+Wrap the measured commands in a script that runs one repeat, keeps only reviewed measurement fields, and always stops its session:
 
 ```bash
 #!/usr/bin/env bash
@@ -37,17 +37,12 @@ trap 'exit 143' TERM INT
 revyl device validation "<the flow's end state>" --session-id "$SID" --json --intent "hillclimb: guardrail" > "$D/check.json"
 ```
 
-Run it under an outer limit (`timeout -s TERM 10m bash measure.sh attempt-2 1`). After it ends, read the number from the saved file, such as `revyl device report --session-id "$SID" --json > "$D/report.json"` and `jq .duration_seconds "$D/report.json"`. Check `revyl device targets --json` lists the exact device pair, and every flag against `--help`, before the first billed start. A metric measured on this machine uses the same script shape without a session.
+Run it under an outer limit (`timeout -s TERM 10m bash measure.sh attempt-2 1`). After it ends, set `D` to the repeat directory, recover `SID` from its `start.json` and save only the number needed. For example, use `revyl device report --session-id "$SID" --no-actions --json | jq -e --arg sid "$SID" 'select(.session_id == $sid and .session_status == "completed") | .duration_seconds | numbers' > "$D/session-seconds"` for full-session time only. Check `revyl device targets --json` lists the exact device pair, and every flag against `--help`, before the first billed start. A metric measured on this machine uses the same script shape without a session.
 
 Use the median of the repeats. A device host can differ between sessions, so compare medians of equal-sized sets, never one run against another.
 
-## The climb table
+## The measurement record
 
-| # | Hypothesis | Files | Repeats | Median | Δ vs best | Guardrails | |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | Baseline | none | 6.4, 6.1, 6.0 s | 6.1 s | | ✓ | noise 0.4 s |
-| 1 | Search refetches on every keystroke | search.ts | 4.9, 5.0, 4.8 s | 4.9 s | −1.2 s | ✓ | kept |
-| 2 | Images decode on the main thread | list.tsx | 4.8, 5.1, 4.7 s | 4.8 s | −0.1 s | ✓ | reverted: within noise |
-| F | Final remeasure | | 4.9, 4.8, 5.0 s | 4.9 s | | ✓ | |
+Keep every repeat with its source, hypothesis, files, guardrails and keep or revert decision. For example, a 6.1 s baseline with 0.4 s spread fell to 4.9 s. A further 0.1 s change was within noise and was reverted. The final set measured 4.9, 4.8 and 5.0 s.
 
-Every number in it comes from a file under `$OUT`. The example values are illustrative.
+If those were the measurements, the reader needs “Search improved from 6.1 to 4.9 s but missed the 4 s target.” Link the two sessions in the handoff. Never substitute these illustrative numbers for the saved measurements.

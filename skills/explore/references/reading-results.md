@@ -11,10 +11,10 @@ For each `explorer_sessions[].device_session_id` (`SID`):
 
 ## Strip signed links
 
-`atlas graph` writes signed `screenshot_url`s even with `--screenshot-dir`, and `device report --json` carries signed media URLs. Strip every `*_url` field except `report_url` and `viewer_url` as you save, with jq 1.6 or later:
+`atlas graph` writes signed `screenshot_url`s even with `--screenshot-dir`, and `device report --json` carries signed media URLs. Strip every `*_url` field except verified `report_url` as you save, with jq 1.6 or later:
 
 ```bash
-strip() { jq 'walk(if type == "object" then with_entries(select((.key | endswith("_url") | not) or .key == "report_url" or .key == "viewer_url")) else . end)'; }
+strip() { jq 'walk(if type == "object" then with_entries(select((.key | endswith("_url") | not) or .key == "report_url")) else . end)'; }
 revyl atlas graph --app "$APP" --report-id "$REPORT_ID" --flows --screenshot-dir "$OUT/screens" --json --intent "$INTENT" | strip > "$OUT/graph.json"
 revyl device report --session-id "$SID" --json --no-actions --intent "$INTENT" | strip > "$OUT/report.json"
 revyl run summary "$SID" --id-kind session --json --intent "$INTENT" | strip > "$OUT/summary.json"

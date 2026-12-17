@@ -1,17 +1,18 @@
 # artifact
 
-Turns runs that already happened into one concise Revyl result. Given revstack run folders, Revyl session ids, test or workflow runs, or verdicts from earlier in the conversation, the agent reads them with the `revyl` CLI, keeps each verdict as it was, picks the screenshots that prove it, merges the limitations, and builds one page with the overall verdict and the authenticated report link of every session. It publishes the page as a Revyl artifact inside the person's organization, or writes a self-contained local HTML file, and never reruns a test, starts a session or makes anything public.
+Turns finished device sessions, saved evidence and earlier revstack run folders into one clear observation with a linked crop when useful. Never runs a flow. Reuses a matching page or produces a local file or organization-only artifact without strengthening the evidence.
 
 ## Structure
 
-- `SKILL.md` - Authorization, gathering sources, the overall verdict, what the page adds, and the hand-back
+- `SKILL.md` - Source scope, evidence selection and handoff
 - `references/`
-  - `sources.md` - Which fields to read from sessions, test and workflow runs and revstack run folders, and fetching a validation's screenshot
-  - `revyl-artifact.md` - The result page shared by every revstack skill: the Revyl artifact, its queries and checks, the self-contained fallback, and the leak check
+  - `sources.md` - Finished session evidence, older folders and the exact validation image
+  - `revyl-artifact.md` - One observation, evidence links, privacy and the local fallback
 - `metadata.json` - Version and summary
 
 ## When to use
 
+- "/artifact local from .verify/stress/drafts, only the duplicate on pass 7. Show the second row, not the setup screens."
 - "/artifact"
 - "/artifact .verify/stress/20261214T101500Z"
 - "Turn the last /prove and /stress runs into one Revyl page"

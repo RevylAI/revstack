@@ -1,70 +1,44 @@
 ---
 name: prove
-description: Use on "/prove", "/prove <pull request> on production", "did <change> ship", "is the fix live on staging" or "prove it works after the rollout". The post-rollout check. It first confirms the named environment actually runs a revision that contains the change, reading the deployed revision with read-only requests and git, then checks the change's claim against that deployed build, and reports INCONCLUSIVE when the rollout or the evidence is missing. Production stays strictly read-only, with no device sessions there; on a non-production environment the check runs by /verify's own instructions. Before merge, use /proof instead. It ends with one verdict, the deployed revision, and the session or report links behind it.
+description: Use on "/prove", "prove this change is valid", "does this build fix the bug" or "prove the fix works after rollout". Check one specific claim against a candidate build or a verified deployment using a known failing case or a direct comparison. Prefer finished Revyl device session evidence. Production uses existing evidence only. Use /proof for the broader sweep.
 ---
 
 # /prove
 
-Prove that a change that already rolled out does what it claimed, on the environment it rolled out to. /prove answers two questions in order, and never the second without the first: is the change in what's deployed, and does the deployed build do what the change said?
+What should be different because of this change? Pick one case that would expose a bad fix. A deployed revision tells you where to look, not whether it works.
 
-/proof is the pre-merge umbrella: it plans skills for a diff. /prove comes after the rollout and checks one change's claim on one deployed environment. Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call.
+`/prove PR 412 on the specified iOS candidate. A saved Shake step used to reopen as Tap. Reopen it and check the selected action, not just the saved row.`
 
-## What invoking /prove authorizes, and what it never does
+`/prove the receipt fix on production from these finished sessions only. Does the total match after rounding? Use the last hour; no new sessions.`
 
-- **Read-only everywhere until the rollout is confirmed.** Finding the deployed revision reads: a version or release endpoint with `curl` GET, `git`, `revyl build list`, finished run reports. No session starts before step 2 passes.
-- **Production is strictly read-only and gets no device sessions.** On production, /prove only reads: finished Revyl runs, their reports, and unauthenticated GET requests to public pages or endpoints the claim names, a few at most. It never starts a device or computer session there, never signs in, never creates, runs, saves, deletes, invites or pays.
-- **A non-production environment** (staging, dev, a preview) may get the sessions /verify needs, by /verify's own instructions and bounds.
-- **Never upgrades a verdict.** A reused run's verdict reaches the report as it was or weaker.
-- **Publishes its result page inside the person's organization,** and nothing else.
+## 1. Turn the change into a claim
 
-## 1. Pin the change and its claim
+Pin the diff or commit, intended behavior, environment, platform, build, exact input and trigger, expected result, what would disprove it, and any limits on sources, time, actions or cost. Read the issue and change for the original failing example. Restate it in the person's words. Ask if ambiguous. Don't expand a narrow ask into every behavior in the diff.
 
-- `/prove` with no argument: the current branch's merged pull request, or the last merge on the default branch that the person is talking about. `/prove <pull request | commit>`: that one.
-- Write down the merge commit (`git log`, or `gh pr view <n> --json mergeCommit`), the component it lives in (web frontend, backend, worker, iOS or Android app), and the claim: 1 to 3 things a user should now see or get, taken from the pull request's description and diff. A change with no user-visible claim (docs, tests, CI) has nothing to prove after rollout: INCONCLUSIVE, before any read.
-- The environment: the one the person named. With none named, ask; don't guess production.
+Prefer the same example before and after. If the old version isn't available, use a documented failing case or a precise requirement with an observable counterexample. Say what the comparison can establish: seeing the right result now doesn't establish that the previous build failed. If there's no checkable claim, stop and explain why.
 
-## 2. Confirm the deployed revision first
+`/proof` plans a wider set of checks for a change. `/verify` executes checks. Here the point is to establish whether **this change** satisfies **this claim**.
 
-Read what the environment runs now, for the component the change lives in, from a source it publishes, and write down the source and the UTC time:
+## 2. Tie the evidence to the right build
 
-| Component | Read the deployed revision from |
-| --- | --- |
-| Web frontend or backend | Its release or version endpoint, read-only: `curl -fsS --max-time 20 <origin>/<version path>`, the path the project documents (a release JSON, `/version`, a build header) |
-| A web build registered in Revyl | `revyl build list --app <app> --json`: the version's `metadata.commit_sha` for the URL that is live |
-| iOS or Android app | `revyl build list --app <app> --branch <release branch> --json`: `versions[].metadata.commit_sha` of the build the environment ships |
+- **Candidate:** use the exact build ID and trusted build provenance, such as `versions[].metadata.commit_sha` from `revyl build list --app <app> --json` or a source snapshot tied to a preview. Match the intended change, not a branch name. A candidate needn't have rolled out.
+- **Rollout claimed:** also require the named environment's release record for each affected component. Record the live revision, source and UTC time. A build listing isn't proof of deployment. Confirm the merge or change commit belongs to that revision with `git merge-base --is-ancestor <change> <revision>` in a clone containing both histories. Recheck before concluding. Mixed, missing or changed revisions leave the rollout unproven.
+- **Production:** only read existing, authorized release records and finished evidence. No app requests, sign-in changes, writes, publication, fresh sessions or automatic /monitor. If a fresh live observation is needed, say that it requires a separate, explicitly authorized /monitor request.
 
-Then make sure the clone holds both commits (`git cat-file -e <sha>^{commit}` for each; deepen with `git fetch --unshallow` or `git fetch --depth=2000` until it does, since a shallow clone answers "not an ancestor" for a commit it simply lacks), and run `git merge-base --is-ancestor <merge commit> <deployed revision>`.
+A release, passing build or matching commit alone never proves behavior. If the app, environment, relevant services or candidate identity can't be established, don't run or substitute another build.
 
-- **Contained:** go on. If the person named a revision ("v2.4.1", a sha), it must equal what the environment reports; when it doesn't, say what it reports and use that.
-- **Not contained, no revision you can read, or the components disagree** (a rollout in progress, one service ahead of another): stop. **INCONCLUSIVE: not confirmed rolled out**, with the revision you read and its source. Start nothing.
+## 3. Try the case that could disprove it
 
-Read the revision again right before the verdict. If it changed during the run, the evidence may belong to another build: INCONCLUSIVE unless it was re-gathered on the new one.
+Use the named finished device sessions first. If discovery is authorized, narrow `revyl device history --app "$APP_ID" --build "$BUILD_ID" --platform "$PLATFORM" --from "$FROM" --to "$TO" --limit 25 --json` to the approved creation window. History has no production filter. Match `sessions[].id`, `app_id`, `build_id`, platform and `created_at` to the allowed scope; check actual start and completion separately. Follow `--offset` only within the approved bounds, deduplicate by session ID and disclose incomplete coverage. Require independent routing and flow evidence; use pinned reports instead if history can’t isolate the target. Don't infer the app revision from a definition SHA. Respect files-only requests.
 
-## 3. Check the claim against that build
+Read `revyl device report --session-id "$SID" --no-actions --json` privately. Use `--intent` on CLI reads. Match the exact session, terminal status, build provenance, steps, inputs and checked state. Reject missing reports, including `no_report` on exit zero. Match the exact validation by `step_description`, boolean `validation_result` and consistent `effective_status` in `steps[]`, with a masked capture or directly recorded value. Never use session status as a substitute. Preserve boolean false separately from missing. Only use a supplied legacy report when the person explicitly requests that source, with the same requirements.
 
-**Reuse first.** A finished run counts when its report names the deployed build or a commit equal to the deployed revision (`revyl device history --build <build id> --json`, `revyl test history <test> --json`, `revyl workflow history <workflow> --json`, then the run's report), it ran on this environment, and it checks the claim. A pre-merge run on a preview is a different build: it doesn't count. Read a reused run's checks with `revyl device report --session-id <id> --json` or `revyl test report <task id> --json`.
+Only off production, if new checks are needed and authorized, run /verify by its installed instructions for this case, Markdown only, one bounded device session at a time. A fresh baseline also needs authorization and budget. Keep device, account state, inputs and steps comparable; change only the version. Don't replace unavailable evidence with a broader run. No /verify installed, no reachable target or no permission means explain what's missing.
 
-**Then, by environment:**
+A matching check establishes only the requested claim. A confirmed contrary result on the intended build disproves it. Setup failures, missing checks, conflicting results and incomparable conditions leave it unresolved. Don't strengthen reused evidence. Preserve the original and candidate observations, limits, revision sources, times and step references privately under `.verify/prove/<run-id>/handoff.md` with scoped IDs in `sessions.txt`, one per line, when local files are allowed.
 
-- **Production:** read-only evidence only: reused runs as above, and for a claim visible without signing in, a GET of the public page or endpoint with `curl`, asserting exactly on the status, header or text the claim names (each assertion is a check). A claim that needs a session, a sign-in or a write to see is not checked on production: list it under Not covered and name where it can be (/prove on staging at the same revision, or a saved Revyl test the team runs on production).
-- **Not production:** run /verify by its own SKILL.md as installed beside /prove, on this environment, with the claim as its checks. Don't restate or shortcut its method. Ask it for its Markdown only, which skips its own page, so the reviewer gets one page: /prove's. When /verify isn't installed: **INCONCLUSIVE: /verify not installed**.
+## 4. Show the difference the change made
 
-## 4. Report one verdict
+“Reopening the saved step now shows Shake instead of Tap.” On the [canvas](references/revyl-artifact.md), crop the selected action in the reopened editor and link it to that candidate session. Keep the earlier failure and both build identities in the supporting evidence. Without an earlier observation, describe only what the candidate did.
 
-- **PASS:** the deployed revision contains the change, every claim checked, and every check passed on that build.
-- **FAIL:** the deployed revision contains the change and a check about the claim came out false on it.
-- **INCONCLUSIVE:** the rollout isn't confirmed, the revision moved, a claim had no evidence on this build, or a skill couldn't run.
-
-```markdown
-**Verdict: PASS | FAIL | INCONCLUSIVE**: <the claim> on <environment>
-- Change or flow: <pull request or commit>; deployed <component> on <environment> at <revision>, read from <source> at <UTC time>
-- Session: <the session links (`viewer_url`) of sessions /verify started, or the report links of reused runs, or "none: production is read-only">
-- Checked: ✓ rolled out (<merge commit> is in <revision>), then each claim ✓ or ✗ with its evidence
-- Not covered: <claims not checked and where they could be, and why>
-```
-
-Save the block as `.verify/prove/<run-id>/verdict.md` and the session ids as `sessions.txt` beside it, so /artifact can distill it later without rerunning anything. Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): it leads with the rollout line (`✓ <short merge sha> in <environment> <short revision> (CLI output)`), then the screens that prove the claim from /verify's or the reused runs' validation steps. Production pages carry only reused runs' screens and output lines.
-
-## More
-
-- `revyl <command> --help` documents every command and flag the CLI ships.
+If all you can verify is rollout, say “The fix is deployed, but none of these sessions reopened the step.” For production or read-only requests, return the observation and safe source links privately, without a page. Otherwise follow the shared organization-only or local page rules.

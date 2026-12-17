@@ -1,6 +1,6 @@
 ---
 name: stress
-description: Use on "/stress <flow> on <environment>", "stress the checkout flow on staging", "run sign-up 20 times in a row" or "does <flow> hold up when it repeats". It checks the resilience of one flow the person names on a non-production environment they name, by running the same flow a bounded number of times in a row on one Revyl session with the revyl CLI and checking after every pass that it still works, writes exactly once, leaks nothing and doesn't slow down or grow. It never targets production, never runs passes in parallel and never generates load. It ends with one verdict, the session link and a table of every pass.
+description: Use on "/stress <flow> on <environment>", "stress the checkout flow on staging", "run sign-up 20 times in a row" or "does <flow> hold up when it repeats". It checks the resilience of one flow the person names on a non-production environment they name, by running the same flow a bounded number of times in a row on one Revyl session with the revyl CLI and checking after every pass that it still works, writes exactly once, leaks nothing and doesn't slow down or grow. It never targets production, never runs passes in parallel and never generates load. Show where the flow first changed, with the session evidence.
 ---
 
 # /stress
@@ -14,13 +14,19 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call, an
 - **Only the flow and environment the person named.** The ask must name one flow and one non-production environment (a preview, dev or staging). When either is missing or unclear, ask, and start nothing.
 - **Never production.** Repetition on production is load and writes on real data. A production target is refused before any session: INCONCLUSIVE, with that reason.
 - **Bounded repetition, one at a time.** By default 10 passes, at most 25, in one session, one pass after another with a 2-second pause between them, never in parallel and never from several sessions. The whole run stays under 20 minutes. More passes or minutes need the person's word.
-- **No paid work beyond a stated budget.** A flow that starts paid work (a test run, a build, a message, a payment, an exploration) is stressed only when the person gave a budget that covers every pass. Otherwise it runs once and the report says so.
+- **No paid work beyond a stated budget.** A flow that starts paid work (a build, a message, a payment, an exploration) is stressed only when the person gave a budget that covers every pass. Otherwise stop before the first paid action and ask.
 - **Its own data only.** Every record a pass creates carries the pass's prefix (`stress-<run-id>-<pass>-`); the run deletes all of them before it reports.
 - **Publishes its result page inside the person's organization,** and nothing else.
 
+## Name the focus in plain language
+
+`/stress Notes on iOS staging. Save a draft 8 times, one new draft per pass. Focus on duplicate writes. Stop on the first duplicate. Don't send anything.`
+
+Repeat back the exact flow, environment, surface, requested check, thresholds, pass count, exclusions and stop rule before starting. Apply the stated bounds to the loop, not just the report. Don't add adjacent flows. A focus prioritizes evidence; it never drops safety checks, cleanup or the invariants below. Ask if the focus conflicts with them. Never substitute staging for requested production or start a session against production.
+
 ## 1. Pin the flow, the environment, the invariants and the bounds
 
-1. **Flow:** 2 to 8 steps, from the person's words or a saved test (`revyl test inspect <test-id> --json`), ending in a `revyl device validation` that proves the pass did the flow.
+1. **Flow:** 2 to 8 steps, from the person's words or an explicitly supplied session, replayed as the same scoped device actions each time, ending in a `revyl device validation` that proves the pass did the flow.
 2. **Environment:** confirm it isn't production and that it runs what the person expects: read its release sha or build id and write it down. A web session needs a web app (`--app`); create one with the run's prefix and delete it at the end when the origin is private.
 3. **Invariants,** checked after every pass:
    - **Works:** the end validation passes.
@@ -35,36 +41,30 @@ Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call, an
 
 - **Dry-run for free.** Check every command and flag against `revyl device <command> --help` and the device against `revyl device targets --json`. Don't dry-run with `revyl device start`: it can bill.
 - **Run the loop** in [references/loop-script.md](references/loop-script.md): one session, pass 1 as the baseline, every pass's JSON saved under `.verify/stress/<run-id>/` (`$OUT`), cleanup and the stop in an `EXIT` trap, under `timeout -s TERM 20m`.
-- **Read every pass before the next one.** A step that exits non-zero did nothing, so the pass is inconclusive, not a finding. A step that ended `uncertain` may have worked: check it with a validation, never count it either way.
+- **Read every pass before the next one.** Read `step_output.validation_result` even on nonzero exit. False is a failed check when confirmed against the intended state. Missing is inconclusive, not proof that nothing happened. A step that ended `uncertain` may have worked: check it with a validation, never count it either way.
 
 **Stop early** when:
 
+- The person's earlier stop condition fires. Don't start another pass.
 - pass 1 fails: the flow is broken, not stressed; INCONCLUSIVE.
-- a pass writes twice, loses data, or starts paid work past the budget: that's the finding; stop, cancel any paid work (`revyl test cancel`, `revyl workflow cancel`) and report.
+- a pass writes twice, loses data, or starts paid work past the budget: that's the finding; stop, release the session and cancel only work this pass provably started using its authorized cleanup path. Report unresolved side effects immediately.
 - 3 passes in a row are inconclusive: the harness, not the flow; INCONCLUSIVE.
 - the session ends under you or the outer limit hits.
 
-## 3. Judge, clean up and report
+## 3. Check the evidence and clean up
 
 Mark each pass **ok**, **finding** (an invariant broke: quote the validation's `status_reason` or the server's records) or **inconclusive** (the pass couldn't run as written). Report a failure as a rate, such as "pass 7 and 12 of 15 wrote two rows", and a trend with its first and last medians.
 
-- **FAIL:** any pass broke "works", "exactly once" or "no errors" while pass 1 held, or a slowdown or growth crossed its threshold.
-- **PASS:** pass 1 held, at least 80% of the planned passes ran, and every pass that ran held every invariant.
-- **INCONCLUSIVE:** pass 1 failed, fewer than 80% of passes ran, the target was production, or the person's authorization didn't cover the flow.
+- **FAIL:** after pass 1 held, a pass broke "works", "exactly once" or "no errors", or a measured slowdown, growth or focused check breached its threshold.
+- **PASS:** pass 1 held, at least 80% of the planned passes ran, and every pass that ran held every applicable invariant, including the requested check. Respect any stricter coverage requirement.
+- **INCONCLUSIVE:** pass 1 failed, the target was production, or the person's authorization didn't cover the flow. Absent a confirmed failure, insufficient coverage (including fewer than 80% of passes), an unavailable requested signal or an unmeasurable threshold is also inconclusive. Don't substitute a different metric or count a blocked pass as a product failure.
 
 Before the report, confirm every prefixed record is deleted, any web app the run created is deleted, and the session ended: `revyl device report --session-id <id> --json` shows `session_status` `completed` or `failed`.
 
-```markdown
-**Verdict: PASS | FAIL | INCONCLUSIVE**: <flow> over <n> passes on <environment>
-- Change or flow: <the flow>, <environment>, <release sha or build id>
-- Session: <the session link (`viewer_url`)>
-- Checked: <each invariant, ✓ or ✗ with the passes that broke it>
-- Not covered: <invariants not measured on this platform, passes not run, and why>
-```
+Keep pass numbers, timing, memory where available, new record counts, request errors, validations and any skipped work in `$OUT/handoff.md` with the target, build and stop reason. Save the session ID in `$OUT/sessions.txt` for /artifact. Count passes, not individual validation steps.
 
-Under it, one row per pass: number, seconds, RSS, new records, error requests, end validation, ok or finding. Save the block as `$OUT/verdict.md` and the session id as `$OUT/sessions.txt`, so /artifact can distill this run later without rerunning it. Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md): it leads with the screen of the first pass that broke an invariant, captioned with the pass and what broke (`✗ Pass 7 · two rows from one save`), then pass 1 and the last pass side by side; when blocked, show the blocker and say which passes were inconclusive; only for a clean run use pass 1 and the last pass with `No findings in <n> passes.` The per-pass table goes in the `<details>`.
+## 4. Show the first break
 
-## More
+“On save 7, one tap created two drafts.” In the [canvas](references/revyl-artifact.md), crop the two matching rows and link them to that pass's device session. Use the two distinct server IDs to substantiate the count privately. If only the records show it, words are enough.
 
-- /chaos: varied interruptions of one flow. /perf: one build's cost against a baseline. /stress: the same flow, repeated.
-- A check that must repeat unattended belongs in a saved Revyl test run by `revyl test run` or `revyl workflow run` on its own schedule, not in a longer /stress.
+When nothing broke, bound the claim: “Each of 10 saves created one draft.” If the session ended early, say how many saves you could check and why the rest are unknown.

@@ -1,25 +1,37 @@
 # revstack
 
-Slash skills for verifying on Revyl. Each one turns a question about your product into a run on Revyl cloud browsers, iOS simulators, Android emulators or Macs, and ends with one verdict and the session link. Start with `/proof`: it plans which of the others your change needs, runs them, and hands back one proof page.
+Slash skills for verifying on Revyl. Start with `/proof` to plan and check a change on Revyl cloud browsers, iOS simulators, Android emulators or Macs. `/prove` checks one specific claim. `/monitor` runs a fresh, explicitly authorized production check. `/artifact` uses only finished evidence.
 
 Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with the [`revyl` CLI](https://github.com/RevylAI/revyl-cli).
 
+## What you get back
+
+“Extra-large text clipped the quantity buttons.” One sentence explains the result. When a picture helps, one masked crop opens the exact finished device session. When the numbers tell the story, the words stand alone. Supporting checks and gaps stay outside the frame.
+
 ## See it run
 
-Each card shows what you type and what you get back, from a real run on Revyl.
+Select a card to open the skill. The first seven show earlier Revyl sessions. The five labeled examples illustrate the newer skills, not live results.
 
 <table>
-<tr><td width="50%" valign="top"><a href="skills/proof/README.md"><img src="skills/proof/images/proof.png" alt="/proof card: the prompt /proof, its three steps, and a plan of /verify planned and passing with /chaos and /repro not needed, flowing into the published proof page with a PASS badge"></a><br>/proof planned /verify for the diff, ran it on Revyl and published one PASS proof page as a Revyl artifact.</td><td width="50%" valign="top"><a href="skills/verify/README.md"><img src="skills/verify/images/verify.png" alt="/verify card: the prompt /verify, its three steps, four passing checks for finding a session by its ID, and the masked Sessions search screenshot with a PASS badge"></a><br>/verify proved Sessions search finds a session by its short or full ID: 4 checks, PASS.</td></tr>
-<tr><td width="50%" valign="top"><a href="skills/chaos/README.md"><img src="skills/chaos/images/chaos.png" alt="/chaos card: the prompt /chaos the create-test flow, its three steps, a probe list with three failures including an S2 overwrite, the two-tab conflict dialog, and a FAIL badge"></a><br>/chaos found that creating a test from YAML with an existing name overwrites that test (S2), plus four smaller findings.</td><td width="50%" valign="top"><a href="skills/repro/README.md"><img src="skills/repro/images/repro.png" alt="/repro card: the prompt with the bug report, its three steps, before and after screenshots with the stale breadcrumb ringed, a +1 s to +38 s timeline, and a REPRODUCED badge"></a><br>/repro reproduced the stale workflow breadcrumb after a rename, 2 of 2, and showed only a reload fixes it.</td></tr>
-<tr><td width="50%" valign="top"><a href="skills/matrix/README.md"><img src="skills/matrix/images/matrix.png" alt="/matrix card: the prompt /matrix the cart flow, its three steps, and a grid of four iOS cart screenshots where the extra-large text cell is outlined red, with a FAIL badge"></a><br>/matrix caught clipped cart buttons at the largest text size; dark mode and landscape didn't apply to this app.</td><td width="50%" valign="top"><a href="skills/perf/README.md"><img src="skills/perf/images/perf.png" alt="/perf card: the prompt /perf relaunch time vs main, its three steps, baseline-to-candidate deltas with relaunch +31% in red, the relaunch chart, and a FAIL badge"></a><br>/perf caught a 31% slower relaunch on the candidate build while CPU, memory and FPS held.</td></tr>
-<tr><td width="50%" valign="top"><a href="skills/explore/README.md"><img src="skills/explore/images/explore.png" alt="/explore card: the prompt /explore the Android build, its three steps, a map of 10 screens with the Account tab crash in red, the crash dialog, and a FAIL badge"></a><br>/explore mapped 10 screens and found that tapping Account crashes the Android app, 2 of 2.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/proof/README.md"><img src="skills/proof/images/proof.png" alt="/proof: A plan for a pull request and the resulting proof page"></a><br><code>/proof</code> Plan the checks a change needs and bring their evidence together.</td>
+<td width="50%" valign="top"><a href="skills/verify/README.md"><img src="skills/verify/images/verify.png" alt="/verify: A short ID returning one matching session"></a><br><code>/verify</code> Check the change in one device session, from short ID to search result.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/chaos/README.md"><img src="skills/chaos/images/chaos.png" alt="/chaos: A conflict after two tabs edit the same record"></a><br><code>/chaos</code> Try interruptions and conflicting edits, then see what the server saved.</td>
+<td width="50%" valign="top"><a href="skills/repro/README.md"><img src="skills/repro/images/repro.png" alt="/repro: The title changes after a rename but the breadcrumb stays stale"></a><br><code>/repro</code> Recreate a stale breadcrumb and see whether a reload clears it.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/matrix/README.md"><img src="skills/matrix/images/matrix.png" alt="/matrix: Cart controls clipped at the largest text size"></a><br><code>/matrix</code> Compare the cart across devices and text sizes to spot clipped controls.</td>
+<td width="50%" valign="top"><a href="skills/perf/README.md"><img src="skills/perf/images/perf.png" alt="/perf: Relaunch time compared across baseline and candidate builds"></a><br><code>/perf</code> Compare relaunch time on matched devices and confirm a slowdown.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/explore/README.md"><img src="skills/explore/images/explore.png" alt="/explore: A map of ten screens and a crash on the Account tab"></a><br><code>/explore</code> Map the paths through an app and trace a crash to the Account tab.</td>
+<td width="50%" valign="top"><a href="skills/hillclimb/README.md"><img src="skills/hillclimb/images/hillclimb.png" alt="/hillclimb: Illustration: median search time falls from 6.1 to 3.8 seconds"></a><br><code>/hillclimb</code> Improve search one change at a time and remeasure against a target.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/stress/README.md"><img src="skills/stress/images/stress.png" alt="/stress: Illustration: the seventh save creates two drafts"></a><br><code>/stress</code> Repeat a save on staging to find the first duplicate write.</td>
+<td width="50%" valign="top"><a href="skills/prove/README.md"><img src="skills/prove/images/prove.png" alt="/prove: Illustration: the saved action reopens as Shake instead of Tap"></a><br><code>/prove</code> Reopen a saved action on a candidate build to check the original fix.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/artifact/README.md"><img src="skills/artifact/images/artifact.png" alt="/artifact: Illustration: the undo menu shows Paste instead of Typing"></a><br><code>/artifact</code> Turn a finished session into one linked moment without rerunning it.</td>
+<td width="50%" valign="top"><a href="skills/monitor/README.md"><img src="skills/monitor/images/monitor.png" alt="/monitor: Illustration: a private read-only production checkout check"></a><br><code>/monitor</code> Check a live total with explicit approval, then stop before placing an order.</td></tr>
 </table>
 
 ## Available Skills
 
 ### proof
 
-The top-level "prove my change" command. It reads the diff, plans which of the skills below the change needs, states the plan and a device-minute budget before anything billed, runs each skill by its own instructions, and publishes one proof page as a Revyl artifact in your organization (or a self-contained HTML file when your CLI can't) with an overall verdict, each skill's checks, and a short summary for the pull request.
+Plans a pre-merge sweep from the diff. Runs /verify and only the additional checks the change needs within the agreed device-minute budget, one session at a time. Shows the decisive moment, with redacted supporting evidence and a short pull request summary. Never starts /monitor.
 
 **Use when:**
 - You want one command that proves a change before you merge it
@@ -28,28 +40,28 @@ The top-level "prove my change" command. It reads the diff, plans which of the s
 
 **Topics covered:**
 - Planning skills from the diff, reusing finished runs, and the budget (`/proof quick`, `--only`)
-- The overall verdict: FAIL if any skill fails on the change, PASS only if every planned skill passes
+- Matching direct evidence to the change and preserving uncertainty
 - Collecting screenshots, clips, logs and requests with the CLI, and redaction
 - The proof page and the pull request summary, posted only when asked
 
 ### verify
 
-Proves the current change works the way a user would see it, on one bounded Revyl session, and ends with PASS, FAIL or INCONCLUSIVE plus the session link and what was checked.
+Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI and shows the state that answers the main check. A session that merely ran proves nothing.
 
 **Use when:**
 - You want to check a change end to end before or after merging
 - A pull request needs proof that it works in a cloud browser, simulator, emulator or Mac
-- You need a verdict backed by checks, not by a session that merely ran
+- You need evidence backed by checks, not by a session that merely ran
 
 **Topics covered:**
 - Reading the diff and picking the platform
 - Putting the change where Revyl can reach it (preview URL, uploaded build, cloud Mac)
-- Writing 1 to 4 checks and reading their verdict fields
+- Writing 1 to 4 checks and reading their validation fields
 - Confirming the environment runs the change, and what to do on a fail or inconclusive
 
 ### chaos
 
-Attacks the user flow your current change touches, or one you name, the way an impatient, distracted user would, and reports what broke, with a verdict, the session link and a findings table rated S1 to S4 mapped to the changed files.
+Tries interruptions such as a double-click or reload during a save in a bounded Revyl device session. Shows what broke and checks server records before claiming a duplicate write or data loss.
 
 **Use when:**
 - You want to know what your change does on a double click, a reload mid-save, or a closed tab before you merge it
@@ -65,22 +77,22 @@ Attacks the user flow your current change touches, or one you name, the way an i
 
 ### repro
 
-Reproduces a bug report on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac, tries at most 3 one-change variations, and returns REPRODUCED, NOT REPRODUCED or INCONCLUSIVE with the minimal steps, how often they trigger the bug, a recording, and the logs and requests from around the failure.
+Turns a report into an observable claim, follows the reported steps on the matching Revyl device or Mac, then tries up to three variations. Shows what happened, how often and what cleared the problem.
 
 **Use when:**
-- An issue, a Slack message or a failed Revyl run describes a bug you need to see
+- An issue, a Slack message or a device session describes a bug you need to see
 - You need the minimal steps and evidence before fixing something
 - You want to know whether a reported bug still happens on the latest build
 
 **Topics covered:**
-- Reading a report into a checkable claim, and pulling evidence from failed runs, sessions and issues
+- Reading a report into a checkable claim, and pulling evidence from finished sessions and issues
 - Confirming the environment runs the code the report is about
 - Recordings, logs, requests and screenshots per platform
 - What each of the 3 variations changes, and a crash-proof run script
 
 ### matrix
 
-Runs one iOS or Android flow across up to 8 cells around one baseline (device and OS pairs, appearance, text size, orientation, accessibility, locale), checks layout and readability in each against the baseline, and returns one verdict and a grid of per-cell results with screenshots.
+Runs the same mobile flow in a fresh device session for each of up to eight configurations. Compares each with the baseline and shows which setting changed the result, such as extra-large text clipping a button.
 
 **Use when:**
 - A layout or flow must hold on several devices or OS versions
@@ -90,11 +102,11 @@ Runs one iOS or Android flow across up to 8 cells around one baseline (device an
 - Every axis, its values and its `revyl device start` flag
 - Planning cells that change one axis from the baseline, then a dry run and a smoke session
 - The script that runs one cell, and judging every cell
-- The verdict block and the per-cell grid
+- Comparing the same step across device sessions
 
 ### perf
 
-Compares a build's relaunch time, CPU, memory, FPS and network calls with a baseline build on the same exact device, and fails only on a regression that crosses both a relative and an absolute floor and reproduces on a rerun. It ends with one verdict and a table of numbers with deltas.
+Measures the same mobile flow on matched devices. Compares relaunch time, CPU, memory, FPS and network calls against a baseline or budget. Shows the measured difference and checks a regression again before calling it.
 
 **Use when:**
 - You suspect a build got slower or heavier
@@ -104,11 +116,11 @@ Compares a build's relaunch time, CPU, memory, FPS and network calls with a base
 - Pinning the candidate, the baseline, the device and the flow
 - Every metric, its source and its default threshold
 - The script that measures one build and stops its session
-- Comparing, judging regressions, and the comparison table
+- Comparing measurements and confirming regressions
 
 ### explore
 
-Maps an app build with one bounded Revyl exploration, reads the screens, transitions and flows it found from the Atlas, and sorts them into crashes, dead ends, unreachable screens and suspicious states, each with a screenshot. It confirms a crash once in a short session and ends with one verdict.
+Maps a build in one bounded Revyl exploration. Traces crashes, dead ends and suspicious states to the explorer’s device session, confirms a crash once and shows where the path stopped.
 
 **Use when:**
 - You want a map of an app you don't know yet
@@ -118,24 +130,23 @@ Maps an app build with one bounded Revyl exploration, reads the screens, transit
 - Starting, polling and cancelling one bounded exploration
 - Reading what the explorer found, with signed links stripped
 - Telling a crash, a dead end, an unreachable screen and a suspicious state apart, and confirming a crash
-- The verdict block and the findings table
+- Linking the decisive state to its explorer session
+
+### monitor
+
+Checks one visible result on the exact live production app in a fresh Revyl device session. Requires explicit approval of the journey, target and session and time limits. One check by default, or a few paced repeats. Stops before any write, releases the device and returns the observation privately. No scheduling or publication.
+
+For example, check that the total appears on a read-only checkout preview. Stop before placing an order. If opening checkout would change state, don't open it.
 
 ### prove
 
-The post-rollout check. It confirms that the environment a merged change rolled out to really runs a revision containing it, reading the deployed revision read-only, and only then checks the change's claim on that deployed build: by /verify's instructions on staging, dev or a preview, and on production only through reads (finished Revyl runs on that build and plain GET requests), never a device session. Missing rollout or evidence is INCONCLUSIVE. Before merge, use /proof.
+Checks one specific claim about a change on an identified candidate or verified rollout. Uses a prior failure or a concrete example that could disprove the change, and shows what actually happened. Production uses only existing evidence; a deployed commit alone proves nothing about behavior.
 
-**Use when:**
-- A change merged and rolled out, and you want to know it's live and works there
-- A deploy finished and someone asks "did the fix ship?"
-
-**Topics covered:**
-- Reading the deployed revision per component, and the ancestor check
-- Reusing finished runs on the deployed build
-- Production as strictly read-only
+Use /verify for the execution itself and /proof for a wider review of the diff. For a fresh production observation, request /monitor separately.
 
 ### hillclimb
 
-Improves one user-visible goal (a flow's time, a check's pass rate, memory, request counts) from first principles and bottom up: a stated goal and measured baseline, one cause at a time, one bounded change per attempt remeasured under the same conditions, and only evidence-backed improvements kept within guardrails. It reverts its own rejected attempts without touching other work, stops on the target, the budget or no progress, and ends with one verdict and a climb table.
+Improves one user-visible goal on a non-production target or locally. Measures the baseline, changes one cause at a time, keeps only improvements beyond noise that preserve the guardrails, and shows the final remeasurement against the target.
 
 **Use when:**
 - A flow is too slow, a check flakes, or a screen holds too much memory, and you want proven fixes
@@ -144,11 +155,11 @@ Improves one user-visible goal (a flow's time, a check's pass rate, memory, requ
 **Topics covered:**
 - Goal, target, guardrails, budget and noise floor
 - Snapshot and undo that never discard unrelated work
-- The climb table and stop rules
+- Final remeasurement and stop rules
 
 ### stress
 
-Runs one flow you name, on a non-production environment you name, a bounded number of times in a row on one session, and checks after every pass that it still works, wrote exactly once, raised no server errors, and didn't slow down or keep memory. /chaos varies the interruption; /stress keeps the flow fixed and repeats it. Never production, never parallel, never load.
+Repeats the same flow in one bounded non-production device session, never in parallel. Checks each pass for broken behavior, duplicate writes, errors, slowdown and memory growth. Shows the first break or how many passes actually held.
 
 **Use when:**
 - You want to know whether a flow drifts, duplicates or leaks when it runs again and again
@@ -157,19 +168,19 @@ Runs one flow you name, on a non-production environment you name, a bounded numb
 **Topics covered:**
 - Invariants checked after every pass, with default thresholds
 - A bounded loop script with cleanup in an `EXIT` trap
-- Stop conditions and the per-pass table
+- Stop conditions and per-pass evidence
 
 ### artifact
 
-Distills finished runs (revstack run folders, Revyl sessions, test and workflow runs) into one concise Revyl result: the overall verdict, the screenshots that prove it, the limitations and each session's authenticated report link. It never reruns anything, publishes only inside your Revyl organization or writes a local HTML file, and reuses a page a run already published.
+Turns finished device sessions, saved evidence and earlier revstack run folders into one clear observation with a linked crop when useful. Never runs a flow. Reuses a matching page or produces a local file or organization-only artifact without strengthening the evidence.
 
 **Use when:**
 - A run finished without a page, or several runs should share one page
 - A reviewer needs the evidence in one place without rerunning anything
 
 **Topics covered:**
-- Reading sessions, test and workflow runs, and run folders with the CLI
-- Combining verdicts without upgrading any
+- Reading finished device reports and saved run folders
+- Preserving source limitations
 - Session report links, screenshots and the local fallback
 
 ## Installation
@@ -196,6 +207,18 @@ The skills run the `revyl` CLI. Install it (`curl -fsSL https://revyl.com/instal
 
 Skills are available once installed. The agent uses them when a task matches, or when you call one by name.
 
+### Narrow the focus in plain language
+
+Name the exact target and what counts as success. Add the time window, source, limits or exclusions that matter. These are requests to the agent, not new `revyl` CLI flags. If the scope is ambiguous the agent asks; if a signal is missing it reports the gap rather than checking something else.
+
+```text
+/hillclimb Store on Android staging. Only time Search tap to first result. Target median under 2 seconds. No backend edits.
+/stress Notes iOS staging, save a draft 8 times. Focus on duplicate writes and stop on the first duplicate.
+/prove PR 412 on staging. Check only that the iOS editor reopens the saved Shake step. Finished sessions from the last hour only.
+/artifact local from .verify/stress/drafts. Show only the duplicate row on pass 7.
+/monitor Store web production. Open the read-only checkout preview at the URL I provided. Confirm the total is visible and stop before Place order. I authorize one session, five minutes total.
+```
+
 **Examples:**
 ```
 /proof
@@ -218,7 +241,7 @@ Each skill contains:
 - `metadata.json` - Version and metadata
 - `README.md` - Human-readable overview
 
-Every skill follows [docs/CONVENTIONS.md](docs/CONVENTIONS.md): the `revyl` CLI is the only runtime, the environment is picked from facts (production is view-only), sessions are bounded and always stopped, artifacts are publishable as written, and every run ends with one PASS, FAIL or INCONCLUSIVE verdict and the session link. Run `node scripts/check.mjs` before opening a pull request. [CODEOWNERS](.github/CODEOWNERS) names who reviews each skill; the Verify team owns `/verify`.
+Every skill follows [docs/CONVENTIONS.md](docs/CONVENTIONS.md): the `revyl` CLI is the only runtime, the environment is picked from facts (production is view-only), sessions are bounded and always stopped, artifacts are publishable as written, and each observation is tied to its evidence. Run `node scripts/check.mjs` before opening a pull request. [CODEOWNERS](.github/CODEOWNERS) names who reviews each skill; the Verify team owns `/verify`.
 
 ## License
 

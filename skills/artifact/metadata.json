@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "organization": "Revyl",
   "date": "December 2026",
-  "abstract": "Distills one or more finished runs (revstack run folders, Revyl device sessions, test and workflow runs, or verdict blocks from the conversation) into one concise Revyl result, reading them with the revyl CLI and never rerunning a test or starting a session. It keeps each source's verdict as it was, combines them into one overall verdict, pairs decisive masked evidence with its session reports, merges their limitations, lists every session's authenticated report link, and publishes one page as a Revyl artifact inside the person's organization, or a self-contained local HTML file. It reuses a page a single source already published instead of making another.",
+  "abstract": "Turns finished device sessions, saved evidence and earlier revstack run folders into one clear observation with a linked crop when useful. Never runs a flow. Reuses a matching page or produces a local file or organization-only artifact without strengthening the evidence.",
   "references": [
     "https://docs.revyl.com",
     "https://docs.revyl.com/cli",

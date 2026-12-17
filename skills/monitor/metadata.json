@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Checks one visible result on the exact live production app in a fresh Revyl device session. Requires explicit approval of the journey, target and session and time limits. One check by default, or a few paced repeats. Stops before any write, releases the device and returns the observation privately. No scheduling or publication.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

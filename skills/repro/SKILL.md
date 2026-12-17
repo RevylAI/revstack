@@ -1,11 +1,11 @@
 ---
 name: repro
-description: "Use on \"/repro\", \"reproduce this bug\", \"can you repro <issue>\", \"does this still happen\" or when someone hands over a bug report (an issue, a Slack message, steps, a failed Revyl run). It reproduces the bug on the right Revyl cloud browser, iOS simulator, Android emulator or cloud Mac with the revyl CLI, tries at most 3 variations, and ends with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE, the exact minimal steps, a recording, and the logs and network requests around the failure."
+description: "Use on \"/repro\", \"reproduce this bug\", \"can you repro <issue>\", \"does this still happen\" or when someone hands over a bug report (an issue, a Slack message, steps, an existing device session). It reproduces the bug on the right Revyl cloud browser, iOS simulator, Android emulator or cloud Mac with the revyl CLI, tries at most 3 variations, and shows the exact trigger, observed behavior and reproduction rate."
 ---
 
 # /repro
 
-Turn a bug report into a yes or no. You read the report, pin down what should happen and what the reporter saw instead, confirm the environment runs the code the report is about, start one Revyl session on the platform, device, build and account the report names, follow the steps exactly, and watch for the reported behaviour. If it doesn't show, you change one thing at a time, at most three times. You end with one verdict, the shortest steps that still show the bug, a recording, and the logs and requests from around the moment it broke.
+Turn a bug report into a yes or no. You read the report, pin down what should happen and what the reporter saw instead, confirm the environment runs the code the report is about, start one Revyl session on the platform, device, build and account the report names, follow the steps exactly, and watch for the reported behaviour. If it doesn't show, you change one thing at a time, at most three times. Show what happened and how often.
 
 /repro drives Revyl with the `revyl` CLI, one command per step. Pass `--json` and `--intent "<what this step is for>"` on every call, and `--session-id <id>` on every call after `start`, `stop` included. On a non-zero exit, `device` and `app` commands may print the reason only on stderr, and `computer` commands print `{error, error_code}` JSON, so read both. `revyl <command> --help` is the reference.
 
@@ -54,7 +54,7 @@ With no reachable target, no build, or no way to sign in, stop: INCONCLUSIVE, an
 ```bash
 revyl device start --platform <ios|android|web> <the target flags> --open=false --timeout 600 \
   --json --intent "repro: start the run's session" > "$OUT/start.json"
-SID="$(jq -r .session_id "$OUT/start.json")"   # the session link is .viewer_url
+SID="$(jq -r .session_id "$OUT/start.json")"
 ```
 
 `--timeout` counts idle seconds between action or check steps, and `screenshot` doesn't reset it. While you watch the screen or wait on the server, send `revyl device wait --duration-ms 500 --session-id "$SID"` at least every `--timeout`/2 seconds. On web, `wait --duration-ms` caps at 5000, and a larger value fails with an opaque 422.
@@ -97,31 +97,12 @@ Stop when the bug has shown and been confirmed, or the variations are spent.
 3. Delete every `repro-$RUN-` record and the run's web app, confirm each is gone, and write what you deleted to `$OUT/cleanup.json`.
 4. Redact before anything leaves the machine: hosts in logs and requests, sign-in codes, tokens, viewer links. Black out a URL bar or a session list in a screenshot.
 
-## 7. Report
-
-```markdown
-**Verdict: REPRODUCED | NOT REPRODUCED | INCONCLUSIVE**: <one sentence: what happens, and how often>
-- Flow: <the claim's Actual sentence, from the report>, on <platform, device and OS or browser, build version or commit, environment, role>
-- Session: <the session link (`viewer_url`); on a cloud Mac, the `computer_session_id`>
-- Checked: <each attempt, ✓ shown or ✗ not shown, with what changed in it>
-- Not covered: <what the budget or the CLI didn't reach, and why>
-
-**Minimal steps** (reproduced N of M):
-1. …
-
-**Expected:** … **Actual:** … (<how long it lasts, and what clears it>)
-
-**Evidence:** `repro.mp4` (<the span>), `<nn>-<label>.png`, and the log lines and requests from a few seconds before the trigger to the end of the window, redacted.
-
-**Differs from the report:** <anything the run showed that the report got wrong or left out, or "nothing">
-
-Cleanup: <records created and deleted, or what's left and why>
-```
-
 - **REPRODUCED:** an attempt showed the Actual behaviour and you read the evidence. Give the rate.
 - **NOT REPRODUCED:** attempt 1 and every variation ran fully on a target proven to run the code, and the Expected behaviour held each time. Say what you'd need to go further (the reporter's build, account or device).
 - **INCONCLUSIVE:** the environment doesn't run the code the report is about (not an ancestor, no release sha, or a refusal such as `screen_ax_unsupported`), no reachable target or build, no sign-in, a step Revyl couldn't do, a vague report, or an outcome the harness may explain.
 
-Attach the clip and the decisive screenshots. Scripts stay out of commits unless the person asks.
+Keep minimal steps, expected and actual states, each variation, timing, cleanup and differences from the original report with the reviewed screenshots, clip, logs and requests. Leave scripts out of commits unless asked.
 
-Then hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). The verdict line starts with REPRODUCED, NOT REPRODUCED or INCONCLUSIVE and the claim's Actual sentence, shortened. The photos lead: the screen that shows the bug (or, when it didn't reproduce, the expected state at the same step) for each attempt that ran, captioned with the attempt and what it showed (`✗ Attempt 1 · stale name after rename`). Expected and Actual, the attempts table (attempt, what changed, shown or not), the minimal steps and the session's steps go in the `<details>`. Give each session one report link and scope any reviewed checks to that session.
+## 7. Show the moment the bug appears
+
+“After both renames, the title changed but the breadcrumb kept the old name.” Crop those two labels together on the [canvas](references/revyl-artifact.md) and link to that attempt’s session. Say how long it lasted and what cleared it in the handoff. If you never reached Rename, say why; that isn't the same as trying it and seeing the correct name.

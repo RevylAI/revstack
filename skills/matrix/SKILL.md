@@ -1,15 +1,15 @@
 ---
 name: matrix
-description: Use on "/matrix", "run <flow> across devices", "check <flow> in dark mode / large text / landscape", "does it work on iOS 18 and an iPad" or "test this screen across OS versions and accessibility settings". It runs one iOS or Android flow across a bounded matrix of Revyl cloud devices (models and OS versions from revyl device targets, light and dark, text size, landscape, contrast and other accessibility settings) through the revyl CLI, one session at a time, at most 8 cells. It ends with one verdict, pass, fail or inconclusive, a grid of per-cell verdicts with a screenshot each, the session links, and the cells that failed.
+description: Use on "/matrix", "run <flow> across devices", "check <flow> in dark mode / large text / landscape", "does it work on iOS 18 and an iPad" or "test this screen across OS versions and accessibility settings". It runs one iOS or Android flow across a bounded matrix of Revyl cloud devices (models and OS versions from revyl device targets, light and dark, text size, landscape, contrast and other accessibility settings) through the revyl CLI, one session at a time, at most 8 cells. Show the decisive observation with its device session evidence.
 ---
 
 # /matrix
 
-Run one flow across the devices and settings your users actually have, and find the cells where it breaks: a button that leaves the screen at the largest text size, a label that vanishes in dark mode, a layout that falls apart in landscape, a crash on one OS version. Every cell is a fresh Revyl cloud device started with that cell's settings before the app opens, the same flow replayed on it, and one verdict per cell.
+Run one flow across the devices and settings your users actually have, and find the cells where it breaks: a button that leaves the screen at the largest text size, a label that vanishes in dark mode, a layout that falls apart in landscape, a crash on one OS version. Every cell is a fresh Revyl cloud device started with that cell's settings before the app opens, the same flow replayed on it, and each setting checked against the baseline.
 
 /matrix runs on the `revyl` CLI, one command per step. Pass `--json` and `--intent "<what this step is for>"` on every call, and `--session-id <id>` on every call after `start`, `stop` included: without it a command acts on whichever session the directory last started, which may be another agent's. Read results from the JSON fields named here. On a non-zero exit, `device` commands may print the reason only on stderr, so keep stderr in its own file and read both.
 
-Cells run on iOS simulators and Android emulators. Text size, appearance and the accessibility settings don't exist on a cloud browser or a cloud Mac, so neither is a matrix target: say so under Not covered and point the person at /verify.
+Cells run on iOS simulators and Android emulators. Text size, appearance and the accessibility settings don't exist on a cloud browser or a cloud Mac, so neither is a matrix target: explain why and point the person at /verify.
 
 ## What invoking /matrix authorizes, and what it never does
 
@@ -23,9 +23,7 @@ Cells run on iOS simulators and Android emulators. Text size, appearance and the
 
 ## 1. Pin the flow, the build and the change
 
-1. **The flow.** Take it from a saved Revyl test or from the person's words:
-   - Saved test: `revyl test inspect <test-id> --json` returns `tasks[]` (`step_type`, `step_description`), `app_id` and `platform`. /matrix replays `instruction`, `validation`, `navigate`, `wait`, `kill_app` and `open_app` steps. A test with module, script, code execution, extract or variable steps can't be replayed step by step; run it per cell with `revyl test run` ([references/cell-script.md](references/cell-script.md#saved-test-cells)), which covers device, OS version and orientation only, and list the other axes under Not covered.
-   - Person's words: write 2 to 6 steps, each an `instruction` (what a user does) or a `validation` (what must be true on screen), ending with at least one validation: a cell is judged only on validations.
+1. **The flow.** From the person's words or a supplied device session, write 2 to 6 identical device steps for every cell. Use `revyl device instruction` for each action and `revyl device validation` for the observable result. End with a validation. If the CLI can't reproduce a required step, ask for a narrower flow or explain the gap; don't change the execution method.
 2. **The build.** `revyl build which --app <app> --json` gives `build_id`, `build_version` and `branch_name`; another build comes from the person or `revyl build list --app <app> --json` (`versions[].id`, `version`, `uploaded_at`). Use that one `build_id` for every cell.
 3. **Confirm the build runs the change.** Pick from facts, never from a branch name. When the person asks about a change, the build must contain its commit: read the build's `versions[].metadata.commit_sha` from `revyl build list --app <app> --json`, deepen a shallow clone (`git fetch --unshallow`), and run `git merge-base --is-ancestor <change commit> <commit_sha>`. Components deploy separately, so when the flow depends on a backend or service change, read that component's release sha and check it the same way. Not an ancestor, or no commit sha or release sha you can find: INCONCLUSIVE, and don't start a session. With no change named, record the build id and its `commit_sha` as what ran.
 4. **The environment.** A build of an unmerged change, or one pointed at a dev or staging backend, is fine; a build that talks to production only for a read-only flow.
@@ -72,8 +70,14 @@ If the **baseline** fails, stop: the remaining cells can't tell you anything abo
 - **PASS:** the baseline and every cell that ran passed (not-applicable cells aside), and at least half the planned cells ran.
 - **INCONCLUSIVE:** the build doesn't contain the change, the baseline couldn't run, or more than half the cells were inconclusive.
 
-## 6. Confirm the end and report
+## 6. Confirm the end
 
-1. Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `matrix-<run-id>-` records the flow created.
-2. Report with the verdict block and the grid in [references/report.md](references/report.md), and attach the decisive screenshot of every failed cell. Artifacts stay under `.verify/matrix/<run-id>/`; scripts stay out of commits unless the person asks.
-3. Hand back the result page by [references/revyl-artifact.md](references/revyl-artifact.md). The photos are the grid: one per cell at the same step, failed cells first, each captioned with the cell and its verdict (`✗ iPhone SE · large text · Pay hidden`); past 6 cells, show the failed cells and the baseline and keep the rest in a second frame. The table (cell, setting, verdict, checks passed of total from that cell's `revyl device report --json`, session id) and each failed check's reason go in the `<details>`. On the kit page, bind each eligible cell’s validation count to its own reviewed steps (`steps`, `steps2`, …), and the cell names carry `inline-reason`.
+Every session the run started shows `session_status` `completed` or `failed` in `revyl device report --session-id <id> --no-steps --json`; stop any that doesn't by `--session-id`. Delete any `matrix-<run-id>-` records the flow created.
+
+Keep the [supporting evidence](references/report.md) under `.verify/matrix/<run-id>/`. Leave scripts out of commits unless asked.
+
+## 7. Show the setting that made a difference
+
+“At extra-large text, the quantity buttons are cut off.” Crop the affected control with enough of the card edge to see the clipping. Link the image to that cell’s session. Keep the same-step baseline available outside the frame. If the app stayed in portrait, say landscape wasn’t checked. Don’t infer a layout regression from a setting that never took effect.
+
+The [canvas](references/revyl-artifact.md) shows the decisive cell, not a contact sheet.
