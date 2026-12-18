@@ -13,7 +13,7 @@ Every revstack skill follows these rules, so a person who has used one already k
 
 ## 2. Picking the environment
 
-`/monitor` requires separate authorization for a precise view-only production check and session budget. `/prove` evaluates one claim on a candidate or confirmed rollout; production uses only existing evidence. `/artifact` never executes a flow. `/stress` and `/hillclimb` never target production.
+`/monitor` requires separate authorization for a precise view-only production check and session budget. `/prove` evaluates one claim on a candidate or confirmed rollout; production uses only existing evidence. `/artifact` never executes a flow. `/stress`, `/simulate` and `/hillclimb` never target production.
 
 Pick from facts, never from a branch name, and write down exactly what ran: a commit, a deploy's sha, or a build id. Components deploy separately (frontend, backend, workers), so confirm the one the change or flow lives in runs the commit: read its release sha and run `git merge-base --is-ancestor <commit> <release sha>` in a deepened clone. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: INCONCLUSIVE, not a finding or a FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
 
