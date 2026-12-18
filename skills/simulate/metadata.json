@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Gives one simulated user a background and a goal, not a script, on a non-production build. Drives one bounded Revyl device session by what that user can see, stops at success, genuine confusion or a boundary, and explains what this one simulated user did, not what all users do.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

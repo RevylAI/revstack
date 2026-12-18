@@ -10,7 +10,7 @@ Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with
 
 ## See it run
 
-Select a card to open the skill. The first seven show earlier Revyl sessions. The five labeled examples illustrate the newer skills, not live results.
+Select a card to open the skill. The first seven show earlier Revyl sessions. The six labeled examples illustrate the newer skills, not live results.
 
 <table>
 <tr><td width="50%" valign="top"><a href="skills/proof/README.md"><img src="skills/proof/images/proof.png" alt="/proof: A plan for a pull request and the resulting proof page"></a><br><code>/proof</code> Plan the checks a change needs and bring their evidence together.</td>
@@ -25,6 +25,7 @@ Select a card to open the skill. The first seven show earlier Revyl sessions. Th
 <td width="50%" valign="top"><a href="skills/prove/README.md"><img src="skills/prove/images/prove.png" alt="/prove: Illustration: the saved action reopens as Shake instead of Tap"></a><br><code>/prove</code> Reopen a saved action on a candidate build to check the original fix.</td></tr>
 <tr><td width="50%" valign="top"><a href="skills/artifact/README.md"><img src="skills/artifact/images/artifact.png" alt="/artifact: Illustration: the undo menu shows Paste instead of Typing"></a><br><code>/artifact</code> Turn a finished session into one linked moment without rerunning it.</td>
 <td width="50%" valign="top"><a href="skills/monitor/README.md"><img src="skills/monitor/images/monitor.png" alt="/monitor: Illustration: a private read-only production checkout check"></a><br><code>/monitor</code> Check a live total with explicit approval, then stop before placing an order.</td></tr>
+<tr><td width="50%" valign="top"><a href="skills/simulate/README.md"><img src="skills/simulate/images/simulate.png" alt="/simulate: Illustration: a first-time shopper reaches sign-in with no guest option"></a><br><code>/simulate</code> Give a first-time shopper a goal and see where they get stuck.</td></tr>
 </table>
 
 ## Available Skills
@@ -144,6 +145,20 @@ Checks one specific claim about a change on an identified candidate or verified 
 
 Use /verify for the execution itself and /proof for a wider review of the diff. For a fresh production observation, request /monitor separately.
 
+### simulate
+
+Gives one simulated user a background and a goal, not a script, on a non-production build. Drives one bounded Revyl device session by what that user can see, stops at success, genuine confusion or a boundary, and explains what this one simulated user did, not what all users do.
+
+**Use when:**
+- You want to see whether someone new to a screen can reach a goal without being told the steps
+- A flow works when scripted, but you suspect a first-time user would take a wrong turn
+
+**Topics covered:**
+- Turning an app, environment, background, goal, constraints and budget into one agreed run
+- Acting on visible cues one step at a time, and backtracking the way a person would
+- Stopping at success, genuine confusion or a boundary, and cleaning up the session
+- Explaining one observed journey without claims about all users
+
 ### hillclimb
 
 Improves one user-visible goal on a non-production target or locally. Measures the baseline, changes one cause at a time, keeps only improvements beyond noise that preserve the guardrails, and shows the final remeasurement against the target.
@@ -215,6 +230,7 @@ Name the exact target and what counts as success. Add the time window, source, l
 /hillclimb Store on Android staging. Only time Search tap to first result. Target median under 2 seconds. No backend edits.
 /stress Notes iOS staging, save a draft 8 times. Focus on duplicate writes and stop on the first duplicate.
 /prove PR 412 on staging. Check only that the iOS editor reopens the saved Shake step. Finished sessions from the last hour only.
+/simulate Store iOS staging. A first-time shopper finds shoes under $100 and reaches checkout without an account. Don't pay. 20 actions max.
 /artifact local from .verify/stress/drafts. Show only the duplicate row on pass 7.
 /monitor Store web production. Open the read-only checkout preview at the URL I provided. Confirm the total is visible and stop before Place order. I authorize one session, five minutes total.
 ```

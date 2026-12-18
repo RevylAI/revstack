@@ -11,7 +11,7 @@
     {
       "name": "revstack",
       "source": "./",
-      "description": "Use bounded Revyl device sessions to check a change with /verify or plan a broader sweep with /proof, /chaos, /repro, /matrix, /perf and /explore. /prove checks one claim on a candidate or rollout using existing evidence only for production. /monitor runs an explicitly authorized, view-only live production journey. /stress repeats a non-production flow, /hillclimb improves one goal and /artifact reuses finished evidence. Name the exact focus in plain language."
+      "description": "Use bounded Revyl device sessions to check a change with /verify or plan a broader sweep with /proof, /chaos, /repro, /matrix, /perf and /explore. /prove checks one claim on a candidate or rollout using existing evidence only for production. /monitor runs an explicitly authorized, view-only live production journey. /stress repeats a non-production flow, /simulate follows one simulated user toward a goal off production, /hillclimb improves one goal and /artifact reuses finished evidence. Name the exact focus in plain language."
     }
   ]
 }
