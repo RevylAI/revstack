@@ -39,7 +39,7 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 
 ## Rules
 
-- **One section per app**, with `Paths` so `/verify` can match a diff to it. A path may appear in several apps. A shared package goes under every app that uses it. A repository with one app needs one section, and its `Paths` can be "the whole repository". Without a .revyl/config.yaml, leave out the sentence that points to it.
+- **One section per app**, with `Paths` so `/verify` can match a diff to it. A path may appear in several apps. A shared package goes under every app that uses it. A repository with one app needs one section, and its `Paths` can be "the whole repository". Without a .revyl/config.yaml, leave out the sentence that points to it; when it's in an app's folder, write that path and that `revyl` runs from that folder.
 - **Every app** holds what no single app owns. An off-limits line that doesn't name an app goes there; a sign-in that doesn't name one is a question to ask.
 - **How to find it, not where it was today.** "The Preview check on the pull request" stays true; one deployment's URL or build id doesn't.
 - **Names, not values,** for anything in `.revyl/config.yaml`. If the two disagree, the config is right.

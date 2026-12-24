@@ -28,14 +28,14 @@ An installer isn't a safe way to find out: `npx skills add` overwrites a same-na
 
 ## 2. Find the facts, then ask only for what's missing
 
-Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, package and build files, CI and preview deployment config, and any verify skill from §1. List the apps with their paths, and for each shared package find the apps that import it, so its path goes under every one of them. A repository without `.revyl/config.yaml` is fine: skip what depends on it. For each app you need:
+Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, package and build files, CI and preview deployment config, and any verify skill from §1. List the apps with their paths, and for each shared package find the apps that import it, so its path goes under every one of them. In a monorepo `revyl init` runs in the app's folder, so also look for `<app>/.revyl/config.yaml`. A repository without one is fine: skip what depends on it. For each app you need:
 
 1. the platform, the target environment, and how to get a build or URL of the change under test
 2. how to sign in: a session profile's name, or none needed
 3. one to three key flows, each with the visible result that counts as a pass. Propose them from the README and end-to-end tests, most important first
 4. what is off-limits: data, accounts, actions, environments
 
-Check what you find before you rely on it: `revyl config validate` for the config, that a script or profile a source names exists, and that a build command yields something Revyl can install, not only a local run. A fact you couldn't confirm goes in your questions, not in the file as settled.
+Check what you find before you rely on it: `revyl config validate` for the config, that a script or profile a source names exists, and that a build command yields something Revyl can install, not only a local run. Read the code that draws each pass condition too: a date field may show "Fri, Dec 25" where you'd write "Tomorrow", and then `/verify` fails an app that works. A fact you couldn't confirm goes in your questions, not in the file as settled.
 
 Write the draft (§3) from what you confirmed, with "Not known yet" for the rest; never guess. Then ask everything in one message: the gaps, sources that disagree (quote both), and the choice about an existing skill from §1. Show what you found so the person can correct it. §4 waits only for the answer about an existing skill.
 
@@ -98,7 +98,11 @@ git check-ignore .revyl/verify.md .agents/skills/verify/SKILL.md .agents/skills/
 git status --short
 ```
 
-`grep` must list both files, `git check-ignore` must print nothing, and `.agents/skills/setup-verify/` must exist too: an installer can skip a name it doesn't find without failing. Then run the §1 search again: every hit must be the shared package.
+`grep` must list both files, and `.agents/skills/setup-verify/` must exist too: an installer can skip a name it doesn't find without failing.
+
+`git check-ignore` must print nothing. Many repositories ignore `.claude/`, and then a clone has no `/verify` in Claude Code even though it works here. Show the rule (`git check-ignore -v <path>`) and ask. For the two links in `.claude/skills/`, `git add -f` at commit time is enough, since a link never changes. Files, such as `.agents/skills/` or a `--copy` install, need the rule itself narrowed, or the next update's new files stay out of Git.
+
+Then run the §1 search again: every hit must be the shared package.
 
 A live check is optional and billed. Offer one `/verify` run of one app's first key flow, and start it only on a yes. Its result follows [references/revyl-artifact.md](references/revyl-artifact.md); a run that didn't finish says nothing about whether the setup is right.
 
