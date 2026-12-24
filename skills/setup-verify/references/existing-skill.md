@@ -35,6 +35,8 @@ Two paths with the same target after `->` are one skill. Read every distinct one
 
 ## Which /verify runs
 
+Today, with only the repository's own skill, each host runs it if it reads that folder. The table says which folders those are, and what would happen with the shared one beside it.
+
 | Host | With the repository's own skill and the shared one both present |
 | --- | --- |
 | Claude Code | One skill per name in `.claude/skills/`, so the repository's own keeps `/verify` until it's replaced or renamed. A skill wins over `.claude/commands/verify.md`. A personal `~/.claude/skills/verify` wins over the project's. One in a subfolder, such as `apps/web/.claude/skills/verify`, stays available as `/apps/web:verify` and can be picked for work there. A plugin's is separate: `/revstack:verify` |
@@ -48,7 +50,7 @@ Describe the case you found, not the whole table.
 
 Copy into `.revyl/verify.md`, in your own short wording: build and launch steps, preview URLs that stay valid, key flows and their pass conditions, sign-in by profile name, test data, off-limits. Check each against the repository; a recorded recipe can be stale.
 
-Leave out secrets and one-off URLs (tell the person where you saw a secret, without repeating it), and generic advice on how to verify, which the shared skill covers. Then show a short list: each fact and where it went, and everything you didn't carry over. A skill that runs its own scripts or checks something Revyl can't is a reason to recommend rename or keep.
+Leave out secrets and one-off URLs (tell the person where you saw a secret, without repeating it, and that removing the file doesn't remove it from Git history), account emails, and generic advice on how to verify, which the shared skill covers. Then show a short list: each fact and where it went, and everything you didn't carry over. A skill that runs its own scripts or checks something Revyl can't is a reason to recommend rename or keep.
 
 ## Ask
 

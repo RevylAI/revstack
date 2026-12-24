@@ -7,12 +7,12 @@ description: Use on "/setup-verify", "set up /verify for this repo", "install /v
 
 Give a repository two committed things: the shared `/verify`, unmodified, and `.revyl/verify.md`, the facts `/verify` would otherwise rediscover on every run. `/verify` works without this setup; the file only saves it guessing.
 
-Invoking /setup-verify authorizes reading the repository, writing `.revyl/verify.md`, one line in `.revyl/.gitignore`, and installing the shared skills into this repository when no other verify skill is there. It never does these without a yes in this conversation:
+Invoking /setup-verify authorizes reading the repository, writing `.revyl/verify.md`, allowing that file in `.revyl/.gitignore`, and installing the shared skills into this repository when no other verify skill is there. It never does these without a yes in this conversation:
 
 - replace, rename, move, edit or delete a verify skill the repository already has
 - start a Revyl session (billed), create an app or upload a build
 - commit, push or open a pull request
-- install anything in the person's home folder
+- install or upgrade anything outside the repository, the `revyl` CLI included
 
 Work from the repository root (`git rev-parse --show-toplevel`), also in a monorepo: one install and one `.revyl/verify.md` cover every app.
 
@@ -35,7 +35,9 @@ Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, p
 3. one key flow, with the visible result that counts as a pass
 4. what is off-limits: data, accounts, actions, environments
 
-Ask for the gaps in one message, showing what you found so the person can correct it. Write "Not known yet" for what nobody can answer; never guess. If two sources disagree, quote both and ask.
+Check what you find before you rely on it: `revyl config validate` for the config, that a script or profile a source names exists, and that a build command yields something Revyl can install, not only a local run. A fact you couldn't confirm goes in your questions, not in the file as settled.
+
+Write the draft (§3) from what you confirmed, with "Not known yet" for the rest; never guess. Then ask everything in one message: the gaps, sources that disagree (quote both), and the choice about an existing skill from §1. Show what you found so the person can correct it. §4 waits only for the answer about an existing skill.
 
 ## 3. Write .revyl/verify.md
 
@@ -74,11 +76,14 @@ If the shared skill is already there, update it with the tool that installed it,
 
 | Version mark | Update |
 | --- | --- |
-| `.agents/skills/verify/.revyl-install.json` (CLI and revstack version, file hashes) | `revyl upgrade`, then `revyl skill update verify setup-verify --no-agents-md --json` |
+| `.agents/skills/verify/.revyl-install.json` (CLI and revstack version, file hashes) | `revyl skill update verify setup-verify --no-agents-md --json`, only when the CLI passes the `if` test above |
 | `skills-lock.json` (source commit and hash) | `npx -y skills update verify setup-verify --project --yes` |
 
+- **The CLI decides the version:** `skill update` writes the copy that CLI carries, so an older CLI would take the repository back. `revyl upgrade --check --json` shows whether a newer one exists; ask before running `revyl upgrade`, then repeat the `if` test. The command says `updated` even when nothing changed, so read `git status --short`.
 - **`local changes` from the update:** first compare with the commit (`git diff HEAD -- .agents/skills/verify`). If nothing differs, the checkout's file modes do: run `chmod -R go-w .agents/skills/verify .agents/skills/setup-verify` and update again. If someone edited the copy, treat it as an existing skill (§1): move their facts to `.revyl/verify.md` and ask before restoring the shared version.
 - **`.revyl-install.json` from a release that doesn't read the context file:** say so. Offer to keep it until a newer CLI, or to switch to the `npx` install, which replaces the package and needs a yes.
+
+**On a rerun,** ask only about what changed or is still "Not known yet". If `git status --short` is empty at the end, say everything is current and stop: no commit, no second live-check offer.
 
 Never edit the installed files. Repository facts go in `.revyl/verify.md` only; anything else is lost or blocks the next update.
 
@@ -97,7 +102,7 @@ A live check is optional and billed. Offer one `/verify` run of one key flow, an
 
 ## 6. Hand over
 
-Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, and `skills-lock.json` if written. Stage only those.
+Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, and `skills-lock.json` if written. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
 
 Say in a few sentences:
 

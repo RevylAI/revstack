@@ -36,9 +36,11 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 ## Rules
 
 - **One section per app**, with `Paths` so `/verify` can match a diff to it. A path may appear in several apps. A repository with one app needs one section.
+- **Every app** holds what no single app owns. An off-limits line that doesn't name an app goes there; a sign-in that doesn't name one is a question to ask.
 - **How to find it, not where it was today.** "The Preview check on the pull request" stays true; one deployment's URL or build id doesn't.
 - **Names, not values,** for anything in `.revyl/config.yaml`. If the two disagree, the config is right.
 - **A pass condition is visible:** "the cart shows 1 item", not "the cart works".
-- **Never here:** passwords, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. Off-limits lines only narrow what `/verify` may do.
+- **Never here:** passwords, account emails, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. Off-limits lines only narrow what `/verify` may do.
+- **Named but not working yet,** such as a profile whose script is missing: write the name and "not working yet", and drop those words once it works.
 - **"Not known yet"** is a fine value. `/verify` works it out or asks.
 - Keep it to about a page. Delete what stops being true.
