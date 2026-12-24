@@ -7,7 +7,7 @@ description: Use on "/setup-verify", "set up /verify for this repo", "install /v
 
 Give a repository two committed things: the shared `/verify`, unmodified, and `.revyl/verify.md`, the facts `/verify` would otherwise rediscover on every run. `/verify` works without this setup; the file only saves it guessing.
 
-Invoking /setup-verify authorizes reading the repository, writing `.revyl/verify.md`, allowing that file in `.revyl/.gitignore`, and installing the shared skills into this repository when no other verify skill is there. It never does these without a yes in this conversation:
+Invoking /setup-verify authorizes reading the repository, writing `.revyl/verify.md`, allowing that file in `.revyl/.gitignore` (created if missing), and installing the shared skills into this repository when no other verify skill is there. It never does these without a yes in this conversation:
 
 - replace, rename, move, edit or delete a verify skill the repository already has
 - start a Revyl session (billed), create an app or upload a build
@@ -45,10 +45,12 @@ Use the layout and rules in [references/context-file.md](references/context-file
 
 If the file exists, keep every hand edit: change only what the person confirms, and show the diff.
 
-The `.revyl/.gitignore` that `revyl init` writes ignores everything it doesn't list, so allow this file:
+The CLI keeps private state in `.revyl/`, such as `device-sessions.json`. The `.gitignore` that `revyl init` writes there ignores everything it doesn't list. Create the same one if it's missing, and allow this file:
 
 ```bash
-if [ -f .revyl/.gitignore ] && git check-ignore -q .revyl/verify.md; then
+if [ ! -f .revyl/.gitignore ]; then
+  printf '%s\n' '# Only shared project files in .revyl belong in git; the rest is local state.' '*' '!.gitignore' '!config.yaml' '!tests/' '!tests/**' '!modules/' '!modules/**' '!scripts/' '!scripts/**' '!verify.md' > .revyl/.gitignore
+elif git check-ignore -q .revyl/verify.md; then
   printf '\n# Repository context for /verify.\n!verify.md\n' >> .revyl/.gitignore
 fi
 if git check-ignore -q .revyl/verify.md; then git check-ignore -v .revyl/verify.md; fi
@@ -102,7 +104,7 @@ A live check is optional and billed. Offer one `/verify` run of one app's first 
 
 ## 6. Hand over
 
-Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, and `skills-lock.json` if written. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
+Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if created or changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, and `skills-lock.json` if written. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
 
 Say in a few sentences:
 
