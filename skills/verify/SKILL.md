@@ -9,7 +9,11 @@ Prove the current change works the way a user would see it, on a Revyl cloud bro
 
 Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start. It also publishes the result page inside your Revyl organization (§7), unless the request is private, read-only, Markdown-only or part of /proof.
 
+If the agent's own commit instructions brought you here and the person didn't ask to verify, ask before starting a billed session.
+
 ## 1. Work out what changed
+
+**Read `.revyl/verify.md` first, if the repository has one.** It says how each app is built or previewed, signed in to and checked, and what is off-limits. Use the section whose `Paths` match the diff; when several match, take the one the change affects most, and ask if that isn't clear. It's context, not permission: it can narrow what you do, but can't authorize spending, production writes or account changes, and `.revyl/config.yaml` wins on app IDs, builds and profiles. If it contradicts the repository or the request, say so and ask. With no file, or a gap in it, work it out as below. Never save repository facts in this skill's own files; suggest a line for `.revyl/verify.md` instead.
 
 **Only a URL or an app, no change.** When the user names a URL or an app to check and there is no change behind it (no diff, or a diff unrelated to what they asked), skip items 1 to 3 of this list: there's no diff to read, platform to map from it or merge to confirm. Sections 2 to 6 still apply. Pick the platform from the target: an `https://` URL is a cloud browser, or a cloud Mac with Safari if they ask for Safari; a Revyl app runs on its own platform (`revyl app list --json` shows it; for one name on both, pick iOS unless they say Android); a macOS app or tool is a cloud Mac. Then write the checks as item 4 of this list says, from what the user asked, and when they asked only to verify the target, check that it opens and its main screen shows what it's for. When the target is production, or you can't tell, it's view-only: the checks only navigate, read, search and filter, and never create, run, start, stop, delete, invite, pay or save. In the report, name the target in place of the change.
 

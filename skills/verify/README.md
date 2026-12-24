@@ -1,6 +1,6 @@
 # Verify
 
-Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI and shows the state that answers the main check. A session that merely ran proves nothing.
+Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI and shows the state that answers the main check. A session that merely ran proves nothing. Reads `.revyl/verify.md` when the repository has one; `/setup-verify` writes it.
 
 ## Structure
 

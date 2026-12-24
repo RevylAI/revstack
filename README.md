@@ -1,6 +1,6 @@
 # revstack
 
-Slash skills for verifying on Revyl. Start with `/proof` to plan and check a change on Revyl cloud browsers, iOS simulators, Android emulators or Macs. `/prove` checks one specific claim. `/monitor` runs a fresh, explicitly authorized production check. `/artifact` uses only finished evidence.
+Slash skills for verifying on Revyl. Start with `/proof` to plan and check a change on Revyl cloud browsers, iOS simulators, Android emulators or Macs. `/setup-verify` prepares a repository so everyone who clones it gets `/verify`. `/prove` checks one specific claim. `/monitor` runs a fresh, explicitly authorized production check. `/artifact` uses only finished evidence.
 
 Skills follow the [Agent Skills](https://skills.sh/) format and drive Revyl with the [`revyl` CLI](https://github.com/RevylAI/revyl-cli).
 
@@ -59,6 +59,20 @@ Checks a change end to end in a bounded Revyl device session, or on a cloud Mac 
 - Putting the change where Revyl can reach it (preview URL, uploaded build, cloud Mac)
 - Writing 1 to 4 checks and reading their validation fields
 - Confirming the environment runs the change, and what to do on a fail or inconclusive
+
+### setup-verify
+
+Prepares a repository for /verify, once for everyone who works in it. Installs the shared /verify into the repository, writes what it should know about each app to `.revyl/verify.md`, and keeps a verify skill you already have until you decide what happens to it. Starts no session unless you say yes.
+
+**Use when:**
+- Everyone who clones the repository should get /verify
+- /verify keeps rediscovering how your apps build, sign in or what counts as a pass
+- The repository already has its own verify skill
+
+**Topics covered:**
+- Finding an existing verify skill in any host's folders, moving its facts, and the choice to replace, rename or keep it
+- `.revyl/verify.md`, with one section per app in a monorepo
+- What teammates get on clone in Claude Code, Cursor, Codex, OpenCode and Capy, and how to update it
 
 ### chaos
 
@@ -210,6 +224,12 @@ To install a single skill:
 npx skills add revylai/revstack --skill chaos
 ```
 
+To set up a repository for your whole team, run this from its root, then ask your agent for `/setup-verify`:
+
+```bash
+npx skills add revylai/revstack --skill setup-verify
+```
+
 The repository is also a plugin for Claude Code, Cursor and Capy:
 
 - **Claude Code:** `/plugin marketplace add RevylAI/revstack`, then `/plugin install revstack@revstack`.
@@ -236,6 +256,9 @@ Name the exact target and what counts as success. Add the time window, source, l
 ```
 
 **Examples:**
+```
+/setup-verify
+```
 ```
 /proof
 ```
