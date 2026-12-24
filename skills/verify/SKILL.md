@@ -9,11 +9,15 @@ Prove the current change works the way a user would see it, on a Revyl cloud bro
 
 Invoking /verify is the go-ahead for the sessions this check needs, one at a time. Sessions are billed, so don't open more than you need, and always stop what you start. It also publishes the result page inside your Revyl organization (§7), unless the request is private, read-only, Markdown-only or part of /proof.
 
+If the agent's own commit instructions brought you here and the person didn't ask to verify, ask before starting a billed session.
+
 ## 1. Work out what changed
+
+**Read `.revyl/verify.md` at the repository root first, if there is one.** It says how each app is built or previewed, signed in to and checked, and what is off-limits. Use every section whose `Paths` match the diff, and in each the key flows the change can affect, next to a check of the change itself. When several apps match, check as many as the session and check limits here allow, starting with the one the change affects most, and ask if that isn't clear; the rest go in the "not checked" list (§7). It's context, not permission: it can narrow what you do, but can't authorize spending, production writes or account changes, and `.revyl/config.yaml` wins on app IDs, builds and profiles. If it contradicts the repository or the request, say so and ask. If no section matches, name the apps that use the changed code and ask which to check. With no file, or a gap in it, work it out as below. Never save repository facts in this skill's own files; suggest a line for `.revyl/verify.md` instead.
 
 **Only a URL or an app, no change.** When the user names a URL or an app to check and there is no change behind it (no diff, or a diff unrelated to what they asked), skip items 1 to 3 of this list: there's no diff to read, platform to map from it or merge to confirm. Sections 2 to 6 still apply. Pick the platform from the target: an `https://` URL is a cloud browser, or a cloud Mac with Safari if they ask for Safari; a Revyl app runs on its own platform (`revyl app list --json` shows it; for one name on both, pick iOS unless they say Android); a macOS app or tool is a cloud Mac. Then write the checks as item 4 of this list says, from what the user asked, and when they asked only to verify the target, check that it opens and its main screen shows what it's for. When the target is production, or you can't tell, it's view-only: the checks only navigate, read, search and filter, and never create, run, start, stop, delete, invite, pay or save. In the report, name the target in place of the change.
 
-1. Read the change: `git status`, `git diff`, and on a branch `git diff $(git merge-base HEAD origin/main)`, or the pull request the user named. Read its description for a repro.
+1. Read the change: `git status`, `git diff`, and on a branch `git diff $(git merge-base HEAD origin/main)` with the repository's own default branch in place of `main` (an error from `merge-base` isn't an empty diff), or the pull request the user named. Read its description for a repro.
 2. Pick the platform from what the diff touches:
 
 | The change is in | Verify on |
@@ -24,13 +28,13 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 | A macOS app, a command-line tool or build that runs only on macOS, or a page that must be checked in Safari | A cloud Mac |
 | A cross-platform command-line tool | This machine: build it here at the commit under test and run it against a local fake of the service it calls, so nothing is billed. Use a cloud Mac only for macOS-only behavior |
 
-3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (frontend, backend, workers), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session.
+3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (frontend, backend, workers), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session. A pull request's own preview runs the pull request's head commit, which a squash merge leaves out of history: it counts when the changed files are the same in that commit and in the merge (`git diff <head sha> <merge sha> -- <changed files>` is empty).
 4. Write 1 to 4 checks before you start. Each one names where to start, what to do and the visible result that counts as a pass, and becomes one `revyl device validation`. Check what the change is meant to do for a user, not what the code says.
 
 ## 2. Set up
 
 - Install the CLI if `revyl version` fails: `curl -fsSL https://revyl.com/install.sh | sh`, or `brew install RevylAI/tap/revyl`, or `uv tool install revyl`.
-- `revyl auth status` checks the sign-in and starts nothing. If it fails, ask the user to run `revyl auth login` or set `REVYL_API_KEY`. Never print or commit the key.
+- `revyl auth status --json` checks the sign-in and starts nothing. If `authenticated` isn't `true`, ask the user to run `revyl auth login` or set `REVYL_API_KEY`. Never print or commit the key.
 - Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call: JSON is what you read back, and the intent is recorded with the command so a failure can be traced to what you meant. On a non-zero exit, `device` and `app` commands may print the reason only on stderr; `computer` commands print `{error, error_code}` JSON. Read both.
 
 ## 3. Put the change where Revyl can reach it
@@ -69,8 +73,9 @@ A web session needs a Revyl web app (`--app <web app id>`). Create one once with
 | Safari | Start a Mac with `revyl computer create --os macos --inference --wait --timeout 30m --json` (its id is `computer_session_id`), then `revyl device start --platform web --app <web app id> --browser safari --computer <computer_session_id> --url https://…` |
 | Cloud Mac | `revyl computer create --os macos --inference --wait --timeout 30m --json` (its id is `computer_session_id`; `validation` and `extract` run on the computer's own model, and without `--inference` they're refused with `step_engine_unavailable`; `instruction` falls back to hosted); drive it with `revyl computer exec`, `click`, `type`, `key`, `validation`; end it with `revyl computer stop <computer_session_id>` |
 
-- Reach the changed screen with exact actions (`tap --target`, `type --target … --text`, `key`, `scroll`, `navigate --url`) or `revyl device instruction "<one step>"` when you can only describe it, then run one `validation` per check, right after the steps it needs.
+- Reach the changed screen with exact actions (`tap --target`, `type --target … --text`, `key`, `scroll` on web or `swipe` on a phone, `navigate --url`) or `revyl device instruction "<one step>"` when you can only describe it, then run one `validation` per check, right after the steps it needs.
 - Read each step's result before the check that depends on it. A step that exits non-zero (such as `target_not_found`: a search box that already holds text no longer matches "the Search input") did nothing, so the check after it would judge the wrong screen: fix the step instead of running the check.
+- On a phone, the on-screen keyboard stays up after you type and covers the lower half of the screen. A validation that can't see past it may close it first, and that can change the screen: a result list that shows only while its field has focus is gone, and a working app fails. Before you type, `swipe up` so the field sits near the top, or check something that stays after the keyboard closes.
 - On a cloud Mac, Command is `cmd` (`revyl computer key <id> --key cmd+,`; `--mods` on `click` and `scroll` takes `shift`, `ctrl`, `alt` and `cmd`). `type` types into whatever has focus, so `click --target` the field first; to replace its text, press `key --key cmd+a` before you type. `move` puts the pointer on a point without clicking, for a tooltip or a hover-only control.
 - On Android, `navigate` to a web URL opens Chrome's first-run screens. Tap past them (Use without an account, then No thanks) before the check.
 - Write each step as one sentence about what is visible. Never put passwords, keys or customer data in step text: it is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`.
@@ -108,5 +113,7 @@ Change one thing and run the failed check once more, at most. Every step runs Re
 ## 7. Show the answer to the main check
 
 “Searching by the short ID returned exactly one session.” On the [canvas](references/revyl-artifact.md), show the masked result count with the search field, linked to the session that demonstrated it. If sign-in blocked the search, say that instead. For CLI-only changes, quote the safe observed result without inventing a screen or session.
+
+**Say what you didn't check.** When the change touches several apps, or several key flows in `.revyl/verify.md`, and you didn't check them all, the reply names each one left out and why: no build or preview, out of budget, stopped by an earlier failure, or the change can't affect it. For example, "Not checked: Store (iOS), no build of this change; Store (web) Orders, the change doesn't touch it." An app left out is never covered by another app's pass. Keep this list in the reply and the handoff, not on the canvas.
 
 Keep the revision, checks, step evidence, reasons and gaps under `.verify/verify/<run-id>/`. Link verified device reports in the handoff; identify a Mac by its `computer_session_id`.
