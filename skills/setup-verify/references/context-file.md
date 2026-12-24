@@ -30,7 +30,7 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 - Paths: apps/mobile/, packages/ui/
 - Platform: ios
 - Environment: staging.
-- Get the change running: `npm run build:sim` in apps/mobile, then upload with build profile `ios-dev`.
+- Get the change running: `npm run build:sim` in apps/mobile, then upload the .app to the app in build profile `ios-dev`.
 - Sign in: none needed for browsing. Checkout: Not known yet.
 - Key flows:
   1. Open the app, tap Browse, open a product. Pass: the product's name, price and photo show.
@@ -39,7 +39,7 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 
 ## Rules
 
-- **One section per app**, with `Paths` so `/verify` can match a diff to it. A path may appear in several apps. A repository with one app needs one section.
+- **One section per app**, with `Paths` so `/verify` can match a diff to it. A path may appear in several apps. A shared package goes under every app that uses it. A repository with one app needs one section, and its `Paths` can be "the whole repository". Without a .revyl/config.yaml, leave out the sentence that points to it.
 - **Every app** holds what no single app owns. An off-limits line that doesn't name an app goes there; a sign-in that doesn't name one is a question to ask.
 - **How to find it, not where it was today.** "The Preview check on the pull request" stays true; one deployment's URL or build id doesn't.
 - **Names, not values,** for anything in `.revyl/config.yaml`. If the two disagree, the config is right.

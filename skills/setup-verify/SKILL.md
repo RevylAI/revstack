@@ -28,7 +28,7 @@ An installer isn't a safe way to find out: `npx skills add` overwrites a same-na
 
 ## 2. Find the facts, then ask only for what's missing
 
-Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, package and build files, CI and preview deployment config, and any verify skill from §1. List the apps with their paths. For each app you need:
+Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, package and build files, CI and preview deployment config, and any verify skill from §1. List the apps with their paths, and for each shared package find the apps that import it, so its path goes under every one of them. A repository without `.revyl/config.yaml` is fine: skip what depends on it. For each app you need:
 
 1. the platform, the target environment, and how to get a build or URL of the change under test
 2. how to sign in: a session profile's name, or none needed
