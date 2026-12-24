@@ -19,7 +19,10 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 - Environment: the pull request's preview, which uses staging data.
 - Get the change running: every pull request gets a preview deployment; its URL is in the "Preview" check on the pull request.
 - Sign in: session profile `store-buyer`
-- Key flow: search for "mug", open the first result, add it to the cart. Pass: the cart shows 1 item and a total.
+- Key flows:
+  1. Search for "mug", open the first result, add it to the cart. Pass: the cart shows 1 item and a total.
+  2. Remove that item from the cart. Pass: the cart says it is empty.
+  3. Open Orders. Pass: the list shows at least one past order.
 - Off-limits: Place order.
 
 ## Store (iOS)
@@ -29,7 +32,8 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 - Environment: staging.
 - Get the change running: `npm run build:sim` in apps/mobile, then upload with build profile `ios-dev`.
 - Sign in: none needed for browsing. Checkout: Not known yet.
-- Key flow: open the app, tap Browse, open a product. Pass: the product's name, price and photo show.
+- Key flows:
+  1. Open the app, tap Browse, open a product. Pass: the product's name, price and photo show.
 - Off-limits: push notification settings.
 ```
 
@@ -39,6 +43,7 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 - **Every app** holds what no single app owns. An off-limits line that doesn't name an app goes there; a sign-in that doesn't name one is a question to ask.
 - **How to find it, not where it was today.** "The Preview check on the pull request" stays true; one deployment's URL or build id doesn't.
 - **Names, not values,** for anything in `.revyl/config.yaml`. If the two disagree, the config is right.
+- **One to three key flows per app,** most important first, each with its own pass condition. `/verify` picks the ones a change can affect, so a longer list only makes runs slower to plan.
 - **A pass condition is visible:** "the cart shows 1 item", not "the cart works".
 - **Never here:** passwords, account emails, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. Off-limits lines only narrow what `/verify` may do.
 - **Named but not working yet,** such as a profile whose script is missing: write the name and "not working yet", and drop those words once it works.

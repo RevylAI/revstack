@@ -32,7 +32,7 @@ Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, p
 
 1. the platform, the target environment, and how to get a build or URL of the change under test
 2. how to sign in: a session profile's name, or none needed
-3. one key flow, with the visible result that counts as a pass
+3. one to three key flows, each with the visible result that counts as a pass. Propose them from the README and end-to-end tests, most important first
 4. what is off-limits: data, accounts, actions, environments
 
 Check what you find before you rely on it: `revyl config validate` for the config, that a script or profile a source names exists, and that a build command yields something Revyl can install, not only a local run. A fact you couldn't confirm goes in your questions, not in the file as settled.
@@ -98,7 +98,7 @@ git status --short
 
 `grep` must list both files, `git check-ignore` must print nothing, and `.agents/skills/setup-verify/` must exist too: an installer can skip a name it doesn't find without failing. Then run the §1 search again: every hit must be the shared package.
 
-A live check is optional and billed. Offer one `/verify` run of one key flow, and start it only on a yes. Its result follows [references/revyl-artifact.md](references/revyl-artifact.md); a run that didn't finish says nothing about whether the setup is right.
+A live check is optional and billed. Offer one `/verify` run of one app's first key flow, and start it only on a yes. Its result follows [references/revyl-artifact.md](references/revyl-artifact.md); a run that didn't finish says nothing about whether the setup is right.
 
 ## 6. Hand over
 
