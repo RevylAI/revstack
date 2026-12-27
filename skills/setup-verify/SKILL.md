@@ -12,7 +12,7 @@ Invoking /setup-verify authorizes reading the repository, writing `.revyl/verify
 - replace, rename, move, edit or delete a verify skill the repository already has
 - start a Revyl session (billed), create an app or upload a build
 - commit, push or open a pull request
-- change `.claude/settings.json`, which only a "no" to the commit question (§2) allows
+- change `.claude/settings.json`, except to apply the answer to the commit question (§2)
 - install or upgrade anything outside the repository, the `revyl` CLI included
 
 Work from the repository root (`git rev-parse --show-toplevel`), also in a monorepo: one install and one `.revyl/verify.md` cover every app.
@@ -40,17 +40,18 @@ Check what you find before you rely on it: `revyl config validate` for the confi
 
 Write the draft (§3) from what you confirmed, with "Not known yet" for the rest; never guess. Then ask everything in one message: the gaps, sources that disagree (quote both), the choice about an existing skill from §1, and the commit question below. Show what you found so the person can correct it. §4 waits only for the answer about an existing skill.
 
-**The commit question, asked once.** Claude Code runs a committed skill named `verify` before each commit. Ask whether the team wants that when the repository uses Claude Code (it had a `CLAUDE.md` or its own `.claude/` before this setup, or you are Claude Code) and the shared `/verify` is or will be installed:
+**The commit question, asked once.** Claude Code runs a committed skill named `verify` before each commit. Ask how that should work when the repository uses Claude Code (it had a `CLAUDE.md` or its own `.claude/` before this setup, or you are Claude Code) and the shared `/verify` is or will be installed:
 
-> Should Claude Code run `/verify` on its own before each commit? Default: yes.
-> - **Yes:** it runs before every commit except docs and tests. That can lead to a billed Revyl session, and `/verify` asks before it starts one.
-> - **No:** it runs only when someone types `/verify`. This adds a setting to `.claude/settings.json`, shared with everyone who clones.
+> Before Claude commits a change, `/verify` can open your app in a real browser, simulator or emulator and check that the change works. When should it? Each device session is billed.
+> 1. **Always run:** Claude checks every commit except docs and tests, and starts the device session without asking. One session at a time, with a time limit, always stopped.
+> 2. **Always ask** (default): Claude gets the check ready before each commit and asks before it starts a device session. Claude Code backs this with a permission prompt, which also appears when you type `/verify`.
+> 3. **Off:** nothing runs before commits. You get a device session when someone types `/verify`.
 
-Don't ask if it's already answered: `.revyl/verify.md` has a "Before commits" line, or `.claude/settings.json` has `skillOverrides.verify`. Ask again only if the person brings it up. A reply that skips the question means yes; say in the handover that the default was used. Record the answer as [references/hosts.md](references/hosts.md) says; with no reply at all, leave it on and record nothing.
+It's answered already if `.revyl/verify.md` has a "Before commits" line, or if `.claude/settings.json` has `skillOverrides.verify` (off) or an `ask` rule for `revyl device start` (always ask); then add the line if it's missing, and don't ask. Ask again only if the person brings it up. A reply that skips the question means always ask; say in the handover that the default was used. Apply the answer as [references/hosts.md](references/hosts.md) says. With no reply at all, change and record nothing: `/verify` then asks.
 
 ## 3. Write .revyl/verify.md
 
-Use the layout and rules in [references/context-file.md](references/context-file.md): plain Markdown, one section per app. `.revyl/config.yaml` stays the authority on app IDs, build settings and session profiles, so refer to those by name and never copy their values. No passwords, keys, cookies, signed or one-off URLs, or customer data, and no standing permission to spend, use production or change accounts.
+Use the layout and rules in [references/context-file.md](references/context-file.md): plain Markdown, one section per app. `.revyl/config.yaml` stays the authority on app IDs, build settings and session profiles, so refer to those by name and never copy their values. No passwords, keys, cookies, signed or one-off URLs, or customer data, and no standing permission to spend, use production or change accounts, apart from the "Before commits" line.
 
 If the file exists, keep every hand edit: change only what the person confirms, and show the diff.
 
@@ -103,21 +104,21 @@ Never edit the installed files. Repository facts go in `.revyl/verify.md` only; 
 ```bash
 readlink .claude/skills/verify; head -3 .claude/skills/verify/SKILL.md
 grep -lF '.revyl/verify.md' .claude/skills/verify/SKILL.md .agents/skills/verify/SKILL.md
-git check-ignore .revyl/verify.md .agents/skills/verify/SKILL.md .agents/skills/setup-verify/SKILL.md .claude/skills/verify
+git check-ignore .revyl/verify.md .agents/skills/verify/SKILL.md .agents/skills/setup-verify/SKILL.md .claude/skills/verify .claude/skills/setup-verify
 git status --short
 ```
 
 `grep` must list both files, and `.agents/skills/setup-verify/` must exist too: an installer can skip a name it doesn't find without failing.
 
-`git check-ignore` must print nothing. Many repositories ignore `.claude/`, and then a clone has no `/verify` in Claude Code even though it works here. Show the rule (`git check-ignore -v <path>`) and ask. For the two links in `.claude/skills/`, `git add -f` at commit time is enough, since a link never changes. The same goes for `.claude/settings.json` if you changed it: Git keeps following a file once it's committed. Files, such as `.agents/skills/` or a `--copy` install, need the rule itself narrowed, or the next update's new files stay out of Git.
+`git check-ignore` must print nothing. Many repositories ignore `.claude/`, and then a clone has no `/verify` in Claude Code even though it works here. Show the rule (`git check-ignore -v <path>`) and ask. For the two links in `.claude/skills/`, `git add -f` at commit time is enough, since a link never changes. The same goes for `.claude/settings.json` if you changed it (check that path too): Git keeps following a file once it's committed. Files, such as `.agents/skills/` or a `--copy` install, need the rule itself narrowed, or the next update's new files stay out of Git.
 
-Then run the §1 search again: every hit must be the shared package, or the `skillOverrides` entry from the commit question.
+Then run the §1 search again: every hit must be the shared package, or an entry in `.claude/settings.json` from the commit question.
 
 A live check is optional and billed. Offer one `/verify` run of one app's first key flow, and start it only on a yes. Its result follows [references/revyl-artifact.md](references/revyl-artifact.md); a run that didn't finish says nothing about whether the setup is right.
 
 ## 6. Hand over
 
-Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if created or changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, `skills-lock.json` if written, and `.claude/settings.json` if the commit question was answered no. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
+Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if created or changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, `skills-lock.json` if written, and `.claude/settings.json` if the answer to the commit question changed it. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
 
 Say in a few sentences:
 
@@ -125,6 +126,6 @@ Say in a few sentences:
 - what happened to any existing verify skill, and where its facts went
 - which hosts now run the shared `/verify`, its version, and how to update it
 - that each teammate still needs the `revyl` CLI and their own sign-in
-- whether Claude Code runs `/verify` before commits, and how to change that ([references/hosts.md](references/hosts.md))
+- what Claude Code does before commits (always run, always ask or off), and how to switch ([references/hosts.md](references/hosts.md))
 
 For example: "`/verify` is ready to commit for the iOS app and the web store. Your old skill's build steps and checkout flow are in `.revyl/verify.md`; the old skill is untouched until you pick replace, rename or keep. The Android sign-in isn't known yet."

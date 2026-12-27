@@ -22,25 +22,23 @@ A reference would update by itself, but none of these hosts turns a committed on
 
 So the repository holds an unmodified copy with a version mark, and updates come from the tool that wrote it (SKILL.md §4). A team that wants every revstack skill can add the Claude Code plugin reference as well; the two don't clash, since a plugin's skills carry its name.
 
-## Claude Code runs it before commits
+## Claude Code before commits
 
-From v2.1.286, Claude Code tells Claude to run a project skill named `verify` before each commit, except for docs or tests. That stays on unless the team says no. The shared skill asks before it starts a billed session that nobody requested. `/setup-verify` asks about this once (SKILL.md §2) and records the answer in one place:
+From v2.1.286, Claude Code tells Claude to run a project skill named `verify` before each commit, except for docs or tests. `/setup-verify` asks once what that should mean (SKILL.md §2). Record the answer as one line under "Every app" in `.revyl/verify.md`, creating that section if it's missing, and put what Claude Code needs in the committed `.claude/settings.json`:
 
-- **Yes:** no setting. Add this line under "Every app" in `.revyl/verify.md`, creating that section if it's missing:
+| Answer | Line in `.revyl/verify.md` | In `.claude/settings.json` |
+| --- | --- | --- |
+| Always run | `- Before commits: always run` | Nothing |
+| Always ask (default) | `- Before commits: always ask` | `{ "permissions": { "ask": ["Bash(revyl device start *)", "Bash(revyl computer create *)"] } }` |
+| Off | `- Before commits: off` | `{ "skillOverrides": { "verify": "user-invocable-only" } }` |
 
-  ```markdown
-  - Before commits: Claude Code runs /verify on its own, and /verify asks before a billed session.
-  ```
+- **Always run:** `/verify` doesn't ask, but Claude Code can still show its usual permission prompt for a command the person hasn't allowed. Don't add an `allow` rule for them.
+- **Always ask:** `/verify` asks, and the two rules make Claude Code prompt as well, even where `revyl` is allowed and in auto and bypass-permissions modes. They cover every session start in the repository, so a typed `/verify` and other skills prompt too. Where nobody can answer, such as `claude -p` in CI, the start is refused. The rules match the command as typed: a start inside a script or `bash -c`, or with a flag before `device`, gets past them, and then only `/verify`'s own question is left.
+- **Off:** `/verify` still works when typed, but Claude no longer picks it up from "verify my change".
 
-- **No:** add this to `.claude/settings.json`, and no line in `.revyl/verify.md`. `/verify` still works when typed, but Claude no longer picks it up from "verify my change":
+**Merge, never replace.** Edit the file in place: append to an existing `ask` list, add to an existing `skillOverrides`, and keep every other key and the formatting. Skip a rule that's already there. Create the file only if it's missing. If it isn't valid JSON, change nothing, in it or in the "Before commits" line, and show the problem. Afterwards check that it parses and show the diff. `.claude/settings.local.json` is one person's own: don't write there, and an entry there doesn't answer for the team.
 
-  ```json
-  { "skillOverrides": { "verify": "user-invocable-only" } }
-  ```
-
-Add the setting with an edit, never by writing the file again: keep every other key, and every other entry in `skillOverrides`. Create the file only if it's missing. If it isn't valid JSON, change nothing and show the problem. Afterwards check that it parses and show the diff. `.claude/settings.local.json` is one person's own: don't write there, and an entry there doesn't answer for the team.
-
-**To change it later,** either way, swap one for the other: add the setting and remove the line, or remove that one `skillOverrides` entry and add the line. If both are there, the setting is what Claude Code follows.
+**To switch later,** rerun `/setup-verify` and say which one you want (it then changes only this, with no skill update), or edit by hand: change the line, remove the old answer's entries from the table (only those), and add the new one's. If the line and the settings disagree, show both and ask which is meant.
 
 ## Windows
 

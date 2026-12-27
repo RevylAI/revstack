@@ -11,7 +11,7 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 
 - Off-limits: production, except to look; real customer accounts; sending email.
 - Test data: prefix records with verify- and delete them afterwards.
-- Before commits: Claude Code runs /verify on its own, and /verify asks before a billed session.
+- Before commits: always ask
 
 ## Store (web)
 
@@ -41,12 +41,12 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 ## Rules
 
 - **One section per app**, with `Paths` so `/verify` can match a diff to it. A path may appear in several apps. A shared package goes under every app that uses it. A repository with one app needs one section, and its `Paths` can be "the whole repository". Without a .revyl/config.yaml, leave out the sentence that points to it; when it's in an app's folder, write that path and that `revyl` runs from that folder.
-- **Every app** holds what no single app owns. An off-limits line that doesn't name an app goes there; a sign-in that doesn't name one is a question to ask. The "Before commits" line records the team's answer, so `/setup-verify` doesn't ask twice; leave it out if the answer was no or nobody replied at all ([hosts.md](hosts.md)).
+- **Every app** holds what no single app owns. An off-limits line that doesn't name an app goes there; a sign-in that doesn't name one is a question to ask. "Before commits" is `always run`, `always ask` or `off`, the team's answer from `/setup-verify` ([hosts.md](hosts.md)). Leave it out if nobody has answered; `/verify` then asks.
 - **How to find it, not where it was today.** "The Preview check on the pull request" stays true; one deployment's URL or build id doesn't.
 - **Names, not values,** for anything in `.revyl/config.yaml`. If the two disagree, the config is right.
 - **One to three key flows per app,** most important first, each with its own pass condition. `/verify` picks the ones a change can affect, so a longer list only makes runs slower to plan.
 - **A pass condition is visible:** "the cart shows 1 item", not "the cart works".
-- **Never here:** passwords, account emails, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. Off-limits lines only narrow what `/verify` may do.
+- **Never here:** passwords, account emails, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. The one exception is `Before commits: always run`, which lets `/verify` start a device session on a commit without asking. Off-limits lines only narrow what `/verify` may do.
 - **Named but not working yet,** such as a profile whose script is missing: write the name and "not working yet", and drop those words once it works.
 - **"Not known yet"** is a fine value. `/verify` works it out or asks.
 - Keep it to about a page. Delete what stops being true.
