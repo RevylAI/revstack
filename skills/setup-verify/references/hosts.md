@@ -24,11 +24,23 @@ So the repository holds an unmodified copy with a version mark, and updates come
 
 ## Claude Code runs it before commits
 
-From v2.1.286, Claude Code tells Claude to run a project skill named `verify` before each commit, except for docs or tests. The shared skill asks before it starts a billed session that nobody requested. To stop the automatic run for everyone, add this to `.claude/settings.json`, with the person's yes. `/verify` still works when typed, but Claude no longer picks it up from "verify my change":
+From v2.1.286, Claude Code tells Claude to run a project skill named `verify` before each commit, except for docs or tests. That stays on unless the team says no. The shared skill asks before it starts a billed session that nobody requested. `/setup-verify` asks about this once (SKILL.md §2) and records the answer in one place:
 
-```json
-{ "skillOverrides": { "verify": "user-invocable-only" } }
-```
+- **Yes:** no setting. Add this line under "Every app" in `.revyl/verify.md`, creating that section if it's missing:
+
+  ```markdown
+  - Before commits: Claude Code runs /verify on its own, and /verify asks before a billed session.
+  ```
+
+- **No:** add this to `.claude/settings.json`, and no line in `.revyl/verify.md`. `/verify` still works when typed, but Claude no longer picks it up from "verify my change":
+
+  ```json
+  { "skillOverrides": { "verify": "user-invocable-only" } }
+  ```
+
+Add the setting with an edit, never by writing the file again: keep every other key, and every other entry in `skillOverrides`. Create the file only if it's missing. If it isn't valid JSON, change nothing and show the problem. Afterwards check that it parses and show the diff. `.claude/settings.local.json` is one person's own: don't write there, and an entry there doesn't answer for the team.
+
+**To change it later,** either way, swap one for the other: add the setting and remove the line, or remove that one `skillOverrides` entry and add the line. If both are there, the setting is what Claude Code follows.
 
 ## Windows
 

@@ -1,6 +1,6 @@
 # Setup Verify
 
-Prepares a repository for `/verify`, once for everyone who works in it. Installs the shared `/verify` into the repository, writes what it should know about each app to `.revyl/verify.md`, and keeps a verify skill you already have until you decide what happens to it. Starts no Revyl session unless you say yes.
+Prepares a repository for `/verify`, once for everyone who works in it. Installs the shared `/verify` into the repository, writes what it should know about each app to `.revyl/verify.md`, and keeps a verify skill you already have until you decide what happens to it. Asks once whether Claude Code should run `/verify` before commits, and leaves that on unless you say no. Starts no Revyl session unless you say yes.
 
 ## Structure
 
