@@ -11,11 +11,11 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 
 If the agent's own commit instructions brought you here and the person didn't ask to verify, the "Before commits" line in `.revyl/verify.md` decides:
 
-- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). Once a start has returned a session, don't start another, not even to retry or recheck a failure (§6).
+- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). Once a start has returned a session, don't start another, not even to retry or recheck a failure: a rerun (§6) happens in that session or not at all.
 - **`always ask`, or no such line:** get the check ready, say what it would show and that the session is billed, and ask before you start it. Wait for the answer, then commit.
 - **`off`:** don't verify; go on with the commit. This holds even if `.claude/settings.json` has no matching entry.
 
-If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. The verdict (§5) decides, so settle fail or inconclusive before you commit. On a fail, show it and ask before you commit.
+If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. The verdict (§5) decides, so finish any rerun before you commit. On a fail, show it and ask before you commit.
 
 **When nobody can answer in this run,** such as `claude -p`, CI or an unattended agent, a question counts as a no, so don't stop to ask it:
 
@@ -101,31 +101,31 @@ Only a check decides the verdict, never a step that merely ran.
 
 Read each check's JSON. `revyl device validation` prints `{success, step_output: {validation_result, status, status_reason, reasoning}}` and exits non-zero unless the check passed:
 
-- **Pass:** `step_output.validation_result` is `true` for every check you ran, and at least one ran. A session that only acts or takes screenshots is never a pass. For a command-line change, an exact assertion on the command's output, exit code or captured request counts as a check.
-- **Fail:** a check about the change has `validation_result` `false`, unless the exception below holds. Quote `status_reason`; when it's empty, quote `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`.
+- **Pass:** `step_output.validation_result` is `true` for every check you ran, on its rerun if it had one, and at least one ran. A session that only acts or takes screenshots is never a pass. For a command-line change, an exact assertion on the command's output, exit code or captured request counts as a check.
+- **Fail:** a check about the change has `validation_result` `false`, and the same check didn't pass later in the session. Quote `status_reason`; when it's empty, quote `reasoning`, or after a corrective action the `reasoning` of the last entry in `step_output.reflections`.
 - **Inconclusive:** a check exited non-zero with no `validation_result` (such as `step_failed` or `validation_result_missing`), or anything else stopped the run before its checks answered: the environment doesn't run the change yet (such as `screen_ax_unsupported`), an instruction Revyl couldn't carry out, a session that didn't start, a sign-in or config error, a plan refusal, or no URL or build to open. Never report it as a pass or a fail.
 
-**A false validation is a fail until you show otherwise.** It's inconclusive only when one of your own steps broke the state it judged, and you can point to that step in this run: it exited non-zero or came back uncertain (§6), or a screenshot shows it didn't do what you meant, such as text that never landed in the field. Name the step and quote the evidence. "Probably my key press" isn't evidence, so it stays a fail. If you fix the step or the check and rerun it once (§6), the rerun's result counts.
+**A failed check stays a fail unless the same check passes later in the same session.** Nothing else clears it: not a rejected key press, text that never landed, a new session or your own explanation. So on a false, before you stop the session, decide whether to rerun it (§6): redo the step that didn't land, then ask the same thing again. You may correct wording that misdescribed the screen, but the rerun must ask for the same result: a looser or different check doesn't count, and if the rerun is false or returns no result, the fail stands. A false is never inconclusive.
 
-**The run has one verdict:** FAIL if any check failed, else INCONCLUSIVE if any check was, else PASS. Say that word first, then each check's own result. A validation you ran only to test one of your own steps isn't a check. Passing checks don't soften the verdict: never "partly verified" or "mostly passed".
+**The run has one verdict:** FAIL if any check ended as a fail, else INCONCLUSIVE if any check returned no result or something kept it from running, else PASS. Say that word first, then each check's own result. Name every check that came back false, quote why, and if it passed on the rerun, say that and what you redid. The checks are the ones you wrote before you started (§1): a validation that only tests one of your steps isn't one, and you can't relabel a check as one afterwards. Passing checks don't soften the verdict: never "partly verified" or "mostly passed".
 
 On a cloud Mac, `revyl computer validation` prints `status` instead: `passed` is a pass, `failed` a fail (quote `status_reason`), and `uncertain` is inconclusive. Its reasons can be a bare score, so pair a passing check with one false control statement, and read the screenshot yourself.
 
 ## 6. On a fail or inconclusive, read the session's report
 
-`revyl device report --session-id <id> --json` prints the session's status and each step with its verdict and reasoning, after the session ended. It opens no session, so it's also a safe way to confirm a session ended.
+Deal with a failed check while the session is still open: a rerun counts only there. Afterwards, `revyl device report --session-id <id> --json` prints the session's status and each step with its verdict and reasoning. It opens no session, so it's also a safe way to confirm a session ended.
 
 | What stopped it | Next |
 | --- | --- |
-| A failed validation | Read the reasoning and look at the screenshot. If it shows the app doing the right thing for the steps that ran, the check is wrong: fix the check. Otherwise the change is: say so. |
+| A failed validation | Read the reasoning and look at the screenshot. If it shows the app doing the right thing for the steps that ran, the check is wrong: reword it to ask the same thing correctly. If one of your steps didn't land, redo it. Then rerun the check. Otherwise, or if the rerun is false too, it's a fail: say what you saw. |
 | A step that ended uncertain (such as `typed_text_unverified` or `click_unconfirmed`) | It may have worked: take a screenshot and check with a validation before redoing it; never count it as passed or failed |
 | An instruction or tap Revyl couldn't carry out | Make the step more specific or split it, or tap by coordinates read off the last screenshot. If what it needs may be missing, check for that with a validation. |
 | A web start that says the site didn't respond within 20 seconds | Setup, not a verdict on the change: request the page at most 3 times as §3 says, then start once more; if it still fails, INCONCLUSIVE with that reason |
-| The session didn't start or ended under you | Start it once more. If it fails again, the run is inconclusive; `revyl device doctor` names the cause. |
+| The session didn't start or ended under you | Start it once more, unless `always run`'s one session is used up. If it fails again, the run is inconclusive; `revyl device doctor` names the cause. A check that had already failed stays a fail. |
 | Not signed in | Ask the user to run `revyl auth login` or set `REVYL_API_KEY`. |
 | A plan or upgrade refusal | Tell the user; don't retry. |
 
-Change one thing and run the failed check once more, at most. Every step runs Revyl's agent again and is billed, so don't rerun to probe.
+Change one thing and run the failed check once more, at most, in the same session. Every step runs Revyl's agent again and is billed, so don't rerun to probe.
 
 ## 7. Show the answer to the main check
 
