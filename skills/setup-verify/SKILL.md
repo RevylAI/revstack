@@ -53,6 +53,8 @@ It's answered already if `.revyl/verify.md` has a "Before commits" line, or if `
 
 An earlier version of this skill also wrote permission rules for always ask. If `permissions.ask` in `.claude/settings.json` has `Bash(revyl device start *)` or `Bash(revyl computer create *)`, say that they make Claude Code prompt at every session start and are no longer needed, and offer to remove them. Leave them until the person says yes.
 
+**Writing `.claude/settings.json`.** Claude Code protects this file, whatever tools are allowed. With a person there, say before you edit that Claude Code will ask them to approve it. When nobody can answer (`claude -p`, CI, or `CLAUDE_CODE_SESSION_ATTENDED` is `0`), the write is refused: don't try it, and don't go around it with a script. Say up front that this mode can't write the file, and print the exact JSON to add or entries to remove, and where. For off, still record the line in `.revyl/verify.md`: `/verify` follows it without the setting.
+
 ## 3. Write .revyl/verify.md
 
 Use the layout and rules in [references/context-file.md](references/context-file.md): plain Markdown, one section per app. `.revyl/config.yaml` stays the authority on app IDs, build settings and session profiles, so refer to those by name and never copy their values. No passwords, keys, cookies, signed or one-off URLs, or customer data, and no standing permission to spend, use production or change accounts, apart from the "Before commits" line.
@@ -122,7 +124,7 @@ A live check is optional and billed. Offer one `/verify` run of one app's first 
 
 ## 6. Hand over
 
-Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if created or changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, `skills-lock.json` if written, and `.claude/settings.json` if the answer to the commit question changed it. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
+Teammates get nothing until this is committed. Name the exact files, and ask whether to commit them or open a pull request: `.revyl/verify.md`, `.revyl/.gitignore` if created or changed, `.agents/skills/verify/`, `.agents/skills/setup-verify/`, `.claude/skills/verify`, `.claude/skills/setup-verify`, `skills-lock.json` if written, and `.claude/settings.json` if this run changed it. Stage only those, and say so if the current branch is the default one. `/verify` saves screenshots in `.verify/`; if Git doesn't ignore that folder, offer to add it to the root `.gitignore`.
 
 Say in a few sentences:
 
