@@ -5,7 +5,7 @@ description: Use on "/chaos", "chaos-test my change", "chaos-test <flow>", "try 
 
 # /chaos
 
-Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and show what broke. Plain `/chaos` attacks the flow the current change touches; `/chaos <flow>` attacks the flow you name.
+Find out how one flow holds up when a user does everything the happy path doesn't: clicks twice, reloads while it saves, closes the tab halfway, kills the app, rotates the phone, denies a permission, types nonsense, or comes back to a link that no longer exists. You drive the flow like a user with the `revyl` CLI, one command per step, attack it on purpose, check what must stay true after each attack, and show what broke. Plain `/chaos` attacks the flow the current change touches; `/chaos <flow>` attacks the flow you name. For a few quick edge cases aimed only at what a change touched, `/verify` is enough.
 
 Pass `--json` and `--intent "<what this step is for>"` on every `revyl` call. On a non-zero exit, `device` and `app` commands may print the reason only on stderr, so read both. `revyl device --help` lists every command.
 

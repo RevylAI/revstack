@@ -35,6 +35,7 @@ Read before asking: `.revyl/config.yaml`, the README, `AGENTS.md`/`CLAUDE.md`, p
 2. how to sign in: a session profile's name, or none needed
 3. one to three key flows, each with the visible result that counts as a pass. Propose them from the README and end-to-end tests, most important first
 4. what is off-limits: data, accounts, actions, environments
+5. up to three edge cases that have broken it before or easily could, such as an empty cart or a double-tap on Pay. Propose them from bug-fix commits and tests. None is a fine answer
 
 Check what you find before you rely on it: `revyl config validate` for the config, that a script or profile a source names exists, and that a build command yields something Revyl can install, not only a local run. Read the code that draws each pass condition too: a date field may show "Fri, Dec 25" where you'd write "Tomorrow", and then `/verify` fails an app that works. A fact you couldn't confirm goes in your questions, not in the file as settled.
 
@@ -128,7 +129,7 @@ Teammates get nothing until this is committed. Name the exact files, and ask whe
 
 Say in a few sentences:
 
-- which apps and flows `/verify` now knows, and what is still "Not known yet"
+- which apps, flows and edge cases `/verify` now knows, and what is still "Not known yet"
 - what happened to any existing verify skill, and where its facts went
 - which hosts now run the shared `/verify`, its version, and how to update it
 - that each teammate still needs the `revyl` CLI and their own sign-in
