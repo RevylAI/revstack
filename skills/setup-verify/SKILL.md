@@ -46,6 +46,8 @@ Write the draft (§3) from what you confirmed, with "Not known yet" for the rest
 > 1. **Always run:** Claude checks every commit except docs and tests, and starts the device session without asking. One session per commit, with a time limit, always stopped.
 > 2. **Always ask** (default): Claude gets the check ready before each commit and asks before it starts a device session.
 > 3. **Off:** nothing runs before commits. You get a device session when someone types `/verify`.
+>
+> For CI or headless agents (`claude -p`), pick always run if you want sessions. With always ask nobody is there to say yes, so those commits go in unverified.
 
 It's answered already if `.revyl/verify.md` has a "Before commits" line, or if `.claude/settings.json` has `skillOverrides.verify` (off); then add the line if it's missing, and don't ask. Ask again only if the person brings it up. A reply that skips the question means always ask; say in the handover that the default was used. Apply the answer as [references/hosts.md](references/hosts.md) says. With no reply at all, change and record nothing: `/verify` then asks.
 

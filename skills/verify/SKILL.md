@@ -12,10 +12,17 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 If the agent's own commit instructions brought you here and the person didn't ask to verify, the "Before commits" line in `.revyl/verify.md` decides:
 
 - **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). Once a start has returned a session, don't start another, not even to retry or recheck a failure (§6).
-- **`always ask`, or no such line:** get the check ready, say what it would show and that the session is billed, and ask before you start it.
+- **`always ask`, or no such line:** get the check ready, say what it would show and that the session is billed, and ask before you start it. Wait for the answer, then commit.
 - **`off`:** don't verify; go on with the commit.
 
 If the change being committed adds or edits that line, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. On a fail, show it and ask before you commit.
+
+**When nobody can answer in this run,** such as `claude -p`, CI or an unattended agent, a question counts as a no, so don't stop to ask it:
+
+- `always ask`, no line, or a commit that changes the line: skip the preparation and start no session. Commit, and say in the reply that the change is not verified and how to get it checked: type `/verify`, or set `Before commits: always run` in `.revyl/verify.md` for unattended commits.
+- `always run` works the same as with a person there, except that after a fail you leave the change uncommitted and report it.
+
+In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOINT:-}"` tells you: `0` means nobody is there and `1` means someone is; if the first is empty, `sdk-cli` means nobody. Elsewhere, go by your instructions or a set `CI` variable. If you can't tell, ask.
 
 ## 1. Work out what changed
 
