@@ -11,13 +11,11 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 
 If the agent's own commit instructions brought you here and the person didn't ask to verify, the "Before commits" line in `.revyl/verify.md` decides:
 
-- **`always run`:** the team's standing go-ahead. Start the device session this check needs without asking, under the same limits: one at a time, with `--timeout`, always stopped.
+- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). Once a start has returned a session, don't start another, not even to retry or recheck a failure (§6).
 - **`always ask`, or no such line:** get the check ready, say what it would show and that the session is billed, and ask before you start it.
 - **`off`:** don't verify; go on with the commit.
 
 If the change being committed adds or edits that line, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. On a fail, show it and ask before you commit.
-
-Type the start command itself, never inside a script or `bash -c` and with no flag between `revyl` and `device start` or `computer create`: a permission rule in the repository may be watching for it.
 
 ## 1. Work out what changed
 

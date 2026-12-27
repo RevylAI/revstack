@@ -46,7 +46,7 @@ Read by /verify. App IDs, build settings and session profiles live in .revyl/con
 - **Names, not values,** for anything in `.revyl/config.yaml`. If the two disagree, the config is right.
 - **One to three key flows per app,** most important first, each with its own pass condition. `/verify` picks the ones a change can affect, so a longer list only makes runs slower to plan.
 - **A pass condition is visible:** "the cart shows 1 item", not "the cart works".
-- **Never here:** passwords, account emails, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. The one exception is `Before commits: always run`, which lets `/verify` start a device session on a commit without asking. Off-limits lines only narrow what `/verify` may do.
+- **Never here:** passwords, account emails, keys, cookies, sign-in links, signed URLs, customer data, or permission to spend, use production or change accounts. The one exception is `Before commits: always run`, which lets `/verify` start one session per commit without asking. Off-limits lines only narrow what `/verify` may do.
 - **Named but not working yet,** such as a profile whose script is missing: write the name and "not working yet", and drop those words once it works.
 - **"Not known yet"** is a fine value. `/verify` works it out or asks.
 - Keep it to about a page. Delete what stops being true.

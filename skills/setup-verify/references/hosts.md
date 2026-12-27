@@ -24,21 +24,21 @@ So the repository holds an unmodified copy with a version mark, and updates come
 
 ## Claude Code before commits
 
-From v2.1.286, Claude Code tells Claude to run a project skill named `verify` before each commit, except for docs or tests. `/setup-verify` asks once what that should mean (SKILL.md §2). Record the answer as one line under "Every app" in `.revyl/verify.md`, creating that section if it's missing, and put what Claude Code needs in the committed `.claude/settings.json`:
+From v2.1.286, Claude Code tells Claude to run a project skill named `verify` before each commit, except for docs or tests. `/setup-verify` asks once what that should mean (SKILL.md §2). Record the answer as one line under "Every app" in `.revyl/verify.md`, creating that section if it's missing, and for off, turn the automatic run off in the committed `.claude/settings.json`:
 
 | Answer | Line in `.revyl/verify.md` | In `.claude/settings.json` |
 | --- | --- | --- |
 | Always run | `- Before commits: always run` | Nothing |
-| Always ask (default) | `- Before commits: always ask` | `{ "permissions": { "ask": ["Bash(revyl device start *)", "Bash(revyl computer create *)"] } }` |
+| Always ask (default) | `- Before commits: always ask` | Nothing |
 | Off | `- Before commits: off` | `{ "skillOverrides": { "verify": "user-invocable-only" } }` |
 
-- **Always run:** `/verify` doesn't ask, but Claude Code can still show its usual permission prompt for a command the person hasn't allowed. Don't add an `allow` rule for them.
-- **Always ask:** `/verify` asks, and the two rules make Claude Code prompt as well, even where `revyl` is allowed and in auto and bypass-permissions modes. They cover every session start in the repository, so a typed `/verify` and other skills prompt too. Where nobody can answer, such as `claude -p` in CI, the start is refused. The rules match the command as typed: a start inside a script or `bash -c`, or with a flag before `device`, gets past them, and then only `/verify`'s own question is left.
+- **Always run:** at most one session per commit. When a change needs more, `/verify` checks what fits and lists the rest as not checked; type `/verify` for a full check. Claude Code can still show its usual permission prompt for a command the person hasn't allowed. Don't add an `allow` rule for it.
+- **Always ask:** `/verify` asks before it starts a session that only a commit triggered. A typed `/verify` is the go-ahead and doesn't ask.
 - **Off:** `/verify` still works when typed, but Claude no longer picks it up from "verify my change".
 
-**Merge, never replace.** Edit the file in place: append to an existing `ask` list, add to an existing `skillOverrides`, and keep every other key and the formatting. Skip a rule that's already there. Create the file only if it's missing. If it isn't valid JSON, change nothing, in it or in the "Before commits" line, and show the problem. Afterwards check that it parses and show the diff. `.claude/settings.local.json` is one person's own: don't write there, and an entry there doesn't answer for the team.
+**For off, merge the entry, never replace the file.** Edit it in place: add to an existing `skillOverrides`, and keep every other key and the formatting. Create the file only if it's missing. If it isn't valid JSON, change nothing, in it or in the "Before commits" line, and show the problem. Afterwards check that it parses and show the diff. `.claude/settings.local.json` is one person's own: don't write there, and an entry there doesn't answer for the team.
 
-**To switch later,** rerun `/setup-verify` and say which one you want (it then changes only this, with no skill update), or edit by hand: change the line, remove the old answer's entries from the table (only those), and add the new one's. If the line and the settings disagree, show both and ask which is meant.
+**To switch later,** rerun `/setup-verify` and say which one you want (it then changes only this, with no skill update), or edit by hand: change the line, and add the `skillOverrides.verify` entry for off or remove it (only that) for the other two. If the line and the settings disagree, show both and ask which is meant.
 
 ## Windows
 

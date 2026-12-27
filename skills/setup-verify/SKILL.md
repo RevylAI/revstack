@@ -43,11 +43,13 @@ Write the draft (§3) from what you confirmed, with "Not known yet" for the rest
 **The commit question, asked once.** Claude Code runs a committed skill named `verify` before each commit. Ask how that should work when the repository uses Claude Code (it had a `CLAUDE.md` or its own `.claude/` before this setup, or you are Claude Code) and the shared `/verify` is or will be installed:
 
 > Before Claude commits a change, `/verify` can open your app in a real browser, simulator or emulator and check that the change works. When should it? Each device session is billed.
-> 1. **Always run:** Claude checks every commit except docs and tests, and starts the device session without asking. One session at a time, with a time limit, always stopped.
-> 2. **Always ask** (default): Claude gets the check ready before each commit and asks before it starts a device session. Claude Code backs this with a permission prompt, which also appears when you type `/verify`.
+> 1. **Always run:** Claude checks every commit except docs and tests, and starts the device session without asking. One session per commit, with a time limit, always stopped.
+> 2. **Always ask** (default): Claude gets the check ready before each commit and asks before it starts a device session.
 > 3. **Off:** nothing runs before commits. You get a device session when someone types `/verify`.
 
-It's answered already if `.revyl/verify.md` has a "Before commits" line, or if `.claude/settings.json` has `skillOverrides.verify` (off) or an `ask` rule for `revyl device start` (always ask); then add the line if it's missing, and don't ask. Ask again only if the person brings it up. A reply that skips the question means always ask; say in the handover that the default was used. Apply the answer as [references/hosts.md](references/hosts.md) says. With no reply at all, change and record nothing: `/verify` then asks.
+It's answered already if `.revyl/verify.md` has a "Before commits" line, or if `.claude/settings.json` has `skillOverrides.verify` (off); then add the line if it's missing, and don't ask. Ask again only if the person brings it up. A reply that skips the question means always ask; say in the handover that the default was used. Apply the answer as [references/hosts.md](references/hosts.md) says. With no reply at all, change and record nothing: `/verify` then asks.
+
+An earlier version of this skill also wrote permission rules for always ask. If `permissions.ask` in `.claude/settings.json` has `Bash(revyl device start *)` or `Bash(revyl computer create *)`, say that they make Claude Code prompt at every session start and are no longer needed, and offer to remove them. Leave them until the person says yes.
 
 ## 3. Write .revyl/verify.md
 
