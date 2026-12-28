@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Installs the shared /verify into a repository so everyone who clones it gets it, and writes what /verify should know about each app to .revyl/verify.md. Finds a verify skill the repository already has, offers to move its facts, and asks before replacing it. Starts no session without a yes.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli",
+    "https://code.claude.com/docs/en/skills",
+    "https://cursor.com/docs/skills",
+    "https://developers.openai.com/codex/skills"
+  ]
+}
