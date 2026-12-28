@@ -32,7 +32,7 @@ From v2.1.286, Claude Code tells Claude to run a project skill named `verify` be
 | Always ask (default) | `- Before commits: always ask` | Nothing |
 | Off | `- Before commits: off` | `{ "skillOverrides": { "verify": "user-invocable-only" } }` |
 
-- **Always run:** at most one session per commit. When a change needs more, `/verify` checks what fits and lists the rest as not checked; type `/verify` for a full check. It works the same in CI and headless runs, so pick it if you want sessions there; after a failed check with nobody to ask, the change stays uncommitted. Claude Code can still show its usual permission prompt for a command the person hasn't allowed. Don't add an `allow` rule for it.
+- **Always run:** at most one session per commit. When a change needs more, `/verify` checks what fits and lists the rest as not checked; type `/verify` for a full check. After those checks it tries one edge case, where a typed `/verify` tries 2 to 4. It works the same in CI and headless runs, so pick it if you want sessions there; after a failed check with nobody to ask, the change stays uncommitted. An edge case that fails on an old bug, or on one that may predate the change, is reported and doesn't hold up the commit. Claude Code can still show its usual permission prompt for a command the person hasn't allowed. Don't add an `allow` rule for it.
 - **Always ask:** `/verify` asks before it starts a session that only a commit triggered. A typed `/verify` is the go-ahead and doesn't ask. In CI, `claude -p` or any run where nobody can answer, it starts nothing and commits the change as not verified.
 - **Off:** `/verify` still works when typed, but Claude no longer picks it up from "verify my change".
 

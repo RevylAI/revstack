@@ -11,16 +11,24 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 
 If the agent's own commit instructions brought you here and the person didn't ask to verify, the "Before commits" line in `.revyl/verify.md` decides:
 
-- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). Edge cases (§1) come after those checks and only in that session. Once a start has returned a session, don't start another, not even to retry or recheck a failure: a rerun (§6) happens in that session or not at all.
+- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). The edge case (§1) comes after those checks and only in that session. Once a start has returned a session, don't start another, not even to retry or recheck a failure: a rerun (§6) happens in that session or not at all.
 - **`always ask`, or no such line:** get the check ready, say what it would show and that the session is billed, and ask before you start it. Wait for the answer, then commit.
 - **`off`:** don't verify; go on with the commit. This holds even if `.claude/settings.json` has no matching entry.
 
-If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. The verdict (§5) decides, so finish any rerun before you commit. On a fail, show it and ask before you commit.
+If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. The verdict (§5) decides, so finish any rerun before you commit. On a fail, show it and ask before you commit, unless the next rule lets it through.
+
+**An old bug doesn't hold up a commit.** On these runs you try one edge case (§1). If it fails, compare what's being committed with the code before it (`git diff HEAD`, `git show HEAD:<file>`). Don't start another session to compare.
+
+- **This commit adds or changes the behavior that failed:** it holds up the commit, like any fail. That includes old code that breaks only because of what the commit adds.
+- **It would plainly fail without this commit too,** usually because the cause is in code the commit doesn't touch: commit without asking, and report a bug that was there before, with the steps to reproduce it.
+- **You can't tell:** commit without asking, and report it the same way as "may predate this change".
+
+Name the code that decided it. The verdict is still FAIL; say that the commit went ahead and why. This covers only the edge case: a failed main check always holds up the commit.
 
 **When nobody can answer in this run,** such as `claude -p`, CI or an unattended agent, a question counts as a no, so don't stop to ask it:
 
 - `always ask`, no line, or a commit that sets the line to `always run`: skip the preparation and start no session. Commit, and say in the reply that the change is not verified and how to get it checked: type `/verify`, or set `Before commits: always run` in `.revyl/verify.md` for unattended commits.
-- `always run` works the same as with a person there, except that after a FAIL you leave the change uncommitted and report it. After an INCONCLUSIVE, commit and say the change is not verified.
+- `always run` works the same as with a person there, except that after a FAIL that holds up the commit you leave the change uncommitted and report it. After an INCONCLUSIVE, commit and say the change is not verified.
 
 In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOINT:-}"` tells you: `0` means nobody is there and `1` means someone is; if the first is empty, `sdk-cli` means nobody. Elsewhere, go by your instructions or a set `CI` variable. If you can't tell, ask.
 
@@ -43,7 +51,7 @@ In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOIN
 
 3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (frontend, backend, workers), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session. A pull request's own preview runs the pull request's head commit, which a squash merge leaves out of history: it counts when the changed files are the same in that commit and in the merge (`git diff <head sha> <merge sha> -- <changed files>` is empty).
 4. Write 1 to 4 checks before you start. Each one names where to start, what to do and the visible result that counts as a pass, and becomes one `revyl device validation`. Check what the change is meant to do for a user, not what the code says.
-5. Pick 2 to 4 edge cases that could break this change. With no change behind the target, skip this. Write each like a check, with its steps and the visible result that counts as a pass, plus one line on why it fits: the changed code it goes after and how that could go wrong. If the line would fit any other change, drop the case. Take fitting ones from an app's "Edge cases" in `.revyl/verify.md` first (the others need no mention), then look at what the diff touches:
+5. Pick the edge cases that could break this change: 2 to 4, or on a run that only a commit triggered exactly 1, the one most tied to the changed code, listed in `.revyl/verify.md` or not. With no change behind the target, skip this. Write each like a check, with its steps and the visible result that counts as a pass, plus one line on why it fits: the changed code it goes after and how that could go wrong. If the line would fit any other change, drop the case. Take fitting ones from an app's "Edge cases" in `.revyl/verify.md` first (the others need no mention), then look at what the diff touches:
 
 | The diff touches | Could break it |
 | --- | --- |
@@ -154,6 +162,6 @@ Change one thing and run the failed check once more, at most, in the same sessio
 - Reloaded during the save, because the draft now lives in memory: **the text was gone.**
 - Not tried: signed out, needs a second session.
 
-For one that failed, give the exact steps to reproduce it, from the first screen on: what was open, every tap and the text typed, what you expected and what appeared. If that failure decides the run, it's the one sentence and crop on the canvas. The list stays in the reply and the handoff.
+For one that failed, give the exact steps to reproduce it, from the first screen on: what was open, every tap and the text typed, what you expected and what appeared. If the diff doesn't touch what caused it, say it was probably there before this change and name the code; if you can't tell, say it may predate the change. The verdict stays the same. If that failure decides the run, it's the one sentence and crop on the canvas. The list stays in the reply and the handoff.
 
 Keep the revision, checks, step evidence, reasons and gaps under `.verify/verify/<run-id>/`. Link verified device reports in the handoff; identify a Mac by its `computer_session_id`.
