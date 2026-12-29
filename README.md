@@ -59,6 +59,7 @@ Checks a change end to end in a bounded Revyl device session, or on a cloud Mac 
 - Putting the change where Revyl can reach it (preview URL, uploaded build, cloud Mac)
 - Writing 1 to 4 checks and reading their validation fields
 - Picking 2 to 4 edge cases from the diff (one before a commit), trying them in the same session, and saying what each showed
+- Remembering a failed check on this machine and retesting it first on the next run
 - Confirming the environment runs the change, and what to do on a fail or inconclusive
 
 ### setup-verify
