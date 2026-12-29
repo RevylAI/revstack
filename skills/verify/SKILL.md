@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use on "/verify", "verify my change", "check that this works end to end" or "prove the PR works". It verifies the current change in this repository on Revyl, or a URL or app the user names. You read the diff to see what changed (an iOS or Android app, a website, a signed-in flow, or an app or tool that runs on a Mac), pick the platform, drive one Revyl session step by step with the revyl CLI and show what the checks established.
+description: Use on "/verify", "verify my change", "check that this works end to end" or "prove the PR works". It verifies the current change in this repository on Revyl, or a URL or app the user names. You read the diff to see what changed (an iOS or Android app, a website, a signed-in flow, or an app or tool that runs on a Mac), pick the platform, drive one Revyl session step by step with the revyl CLI, then try to break the change with a few edge cases that fit it, and show what the checks established.
 ---
 
 # /verify
@@ -11,16 +11,29 @@ Invoking /verify is the go-ahead for the sessions this check needs, one at a tim
 
 If the agent's own commit instructions brought you here and the person didn't ask to verify, the "Before commits" line in `.revyl/verify.md` decides:
 
-- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). Once a start has returned a session, don't start another, not even to retry or recheck a failure: a rerun (§6) happens in that session or not at all.
+- **`always run`:** the team's standing go-ahead for one session per commit, a device session or a cloud Mac, with `--timeout` and always stopped. Start it without asking. Fit the checks that matter most into it, starting with the first app listed if several are equally affected, and list every other app and flow as not checked (§7). The edge case (§1) comes after those checks and only in that session. Once a start has returned a session, don't start another, not even to retry or recheck a failure: a rerun (§6) happens in that session or not at all.
 - **`always ask`, or no such line:** get the check ready, say what it would show and that the session is billed, and ask before you start it. Wait for the answer, then commit.
 - **`off`:** don't verify; go on with the commit. This holds even if `.claude/settings.json` has no matching entry.
 
-If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. The verdict (§5) decides, so finish any rerun before you commit. On a fail, show it and ask before you commit.
+If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified. Finish any rerun before you commit.
+
+**The verdict and the commit are two questions.** Any check that ended as a fail makes the run a FAIL (§5). Whether that holds up the commit, its gate, depends on each failure's attribution (§5):
+
+| Attribution | Main check (§1, item 4), key flows included | Edge case (§1, item 5) |
+| --- | --- | --- |
+| `change` | `block` | `block` |
+| `unknown` | `block` | `allow` |
+| `pre_existing` | `allow` | `allow` |
+
+- **`block`:** one blocking failure is enough. Show it and ask before you commit.
+- **`allow`:** commit without asking, and report the failure with the steps to reproduce it. A proven old bug never holds up a commit.
+
+On a commit run, start the reply with the verdict and what happened to the commit: "FAIL — committed: the old code fails the same way", "FAIL — committed: an edge case failed, can't tell whether this change caused it", "FAIL — not committed: this change caused it", "FAIL — not committed: this change misses a case", or "FAIL — not committed: a main check failed, can't tell why". On any run, the next line names each `pre_existing` failure: "Old bug, not from this change: <what fails>, reproduced on the old code." If the person says to commit anyway, do.
 
 **When nobody can answer in this run,** such as `claude -p`, CI or an unattended agent, a question counts as a no, so don't stop to ask it:
 
 - `always ask`, no line, or a commit that sets the line to `always run`: skip the preparation and start no session. Commit, and say in the reply that the change is not verified and how to get it checked: type `/verify`, or set `Before commits: always run` in `.revyl/verify.md` for unattended commits.
-- `always run` works the same as with a person there, except that after a FAIL you leave the change uncommitted and report it. After an INCONCLUSIVE, commit and say the change is not verified.
+- `always run` works the same as with a person there, except that when the gate is `block` you leave the change uncommitted and report why. After an INCONCLUSIVE, commit and say the change is not verified.
 
 In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOINT:-}"` tells you: `0` means nobody is there and `1` means someone is; if the first is empty, `sdk-cli` means nobody. Elsewhere, go by your instructions or a set `CI` variable. If you can't tell, ask.
 
@@ -43,6 +56,18 @@ In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOIN
 
 3. If the change is merged, confirm the environment runs it: read its release sha, deepen a shallow clone, and run `git merge-base --is-ancestor <merge sha> <release sha>`. Components deploy separately (frontend, backend, workers), so check the one the change lives in. A refusal such as `screen_ax_unsupported` means the host doesn't have it yet: that's INCONCLUSIVE, not FAIL. Not an ancestor, or no release sha you can find: INCONCLUSIVE; don't start a session. A pull request's own preview runs the pull request's head commit, which a squash merge leaves out of history: it counts when the changed files are the same in that commit and in the merge (`git diff <head sha> <merge sha> -- <changed files>` is empty).
 4. Write 1 to 4 checks before you start. Each one names where to start, what to do and the visible result that counts as a pass, and becomes one `revyl device validation`. Check what the change is meant to do for a user, not what the code says.
+5. Pick the edge cases that could break this change: 2 to 4, or on a run that only a commit triggered exactly 1, the one most tied to the changed code, even if `.revyl/verify.md` lists others. With no change behind the target, skip this. Write each like a check, with its steps and the visible result that counts as a pass, plus one line on why it fits: the changed code it goes after and how that could go wrong. If the line would fit any other change, drop the case. When you pick several, take fitting ones from an app's "Edge cases" in `.revyl/verify.md` first (the others need no mention), then look at what the diff touches:
+
+| The diff touches | Could break it |
+| --- | --- |
+| An input, a parser or validation | Empty, very long, or odd text for that field: quotes, emoji, markup |
+| A button or request that saves, adds or deletes | The same thing twice: `double-tap`, or doing it again after it worked |
+| Something that takes time: a save, an upload, a dialog, a multi-step form | Leaving halfway: `key Escape`, Cancel, `back` (Android), reloading the page, or `home` and then the app's icon (`launch` restarts the app) |
+| Layout, or a list | A small screen (`a11y set` on web), `set-orientation` or `set-font-size` on a phone, no items, a very long name |
+| A flag, a setting, a permission or sign-in | It turned off, denied or signed out |
+| A command-line tool | Odd or huge input, Ctrl-C halfway, the same command twice, the flag left off |
+
+The pass is what a user should see: nothing lost or doubled, nothing stuck or blank, and what the change promises still true. If you can't tell what should happen, leave the case out and say so. Follow the off-limits lines, and never repeat a step that pays, messages real people or starts paid work. On production or a view-only target, use only cases that change nothing, such as an odd search or going back. This is a quick try at the change itself; for a long attack on a whole flow, suggest `/chaos`.
 
 ## 2. Set up
 
@@ -93,6 +118,7 @@ A web session needs a Revyl web app (`--app <web app id>`). Create one once with
 - On Android, `navigate` to a web URL opens Chrome's first-run screens. Tap past them (Use without an account, then No thanks) before the check.
 - Write each step as one sentence about what is visible. Never put passwords, keys or customer data in step text: it is sent to Revyl and printed. Type a secret with `type --text-env <VARIABLE NAME>`.
 - Screenshots go to `.verify/`, which you can gitignore. CLI output can print the page's host, so keep a private preview host out of anything you publish.
+- **Then try to break the change,** in the same session, once the main checks have their results and any rerun (§6). Run the edge cases you picked (§1), most likely to break first and any that signs out or restarts the app last. Put the app back in a known state before each, so one can't cause the next one's failure, then do its steps and run its `validation`. Never start a session for an edge case: one that needs its own, such as another platform or a fresh sign-in, is "not tried". So are the ones that depend on a main check that failed. Separate commands land a second or more apart, so when a case is about speed and `double-tap` doesn't fit, say that a pass doesn't cover anything faster.
 - **Always stop the session**, including after a failure: `revyl device stop --session-id <session_id> --wait`, or `revyl computer stop <computer_session_id>`. `--timeout` (idle seconds) is the backstop if you can't. A stop warning that cleanup isn't confirmed is common: `revyl device report --session-id <id> --json` showing `session_status` `completed` or `failed` settles it.
 
 ## 5. Read the checks
@@ -107,7 +133,15 @@ Read each check's JSON. `revyl device validation` prints `{success, step_output:
 
 **A failed check stays a fail unless the same check passes later in the same session.** Nothing else clears it: not a rejected key press, text that never landed, a new session or your own explanation. So on a false, before you stop the session, decide whether to rerun it (§6): redo the step that didn't land, then ask the same thing again. You may correct wording that misdescribed the screen, but the rerun must ask for the same result: a looser or different check doesn't count, and if the rerun is false or returns no result, the fail stands. A false is never inconclusive.
 
-**The run has one verdict:** FAIL if any check ended as a fail, else INCONCLUSIVE if any check returned no result or something kept it from running, else PASS. Say that word first, then each check's own result. Name every check that came back false, quote why, and if it passed on the rerun, say that and what you redid. The checks are the ones you wrote before you started (§1): a validation that only tests one of your steps isn't one, and you can't relabel a check as one afterwards. Passing checks don't soften the verdict: never "partly verified" or "mostly passed".
+**An edge case you started is a check like the others:** the same three results, the same single rerun. A false one makes the run a FAIL, even when the main checks passed. One whose steps you never started is "not tried", with the reason: it isn't a check and doesn't change the verdict. Once you start its steps, it can't become "not tried".
+
+**Give every failure an attribution:**
+
+- **`change`:** this change adds or changes the behavior that failed, or is meant to make it work and doesn't. So a fix that misses a case is `change`, even though the old code failed there too, and so is old code that breaks only because of what the change adds. On a commit run, "this change" is what's being committed.
+- **`pre_existing`:** not `change`, and proven: you ran the old code with the same input and it failed the same way. Take the code that decides the behavior from before the change (`git show <base>:<file>`) and run it on this machine, or use an old build in the session you already have. Don't start another session for it. Name what you ran.
+- **`unknown`:** anything else. Reading the old code, or a hunch that the bug looks old, isn't proof: call it `unknown`, not an old bug.
+
+**The run has one verdict:** FAIL if any check ended as a fail, else INCONCLUSIVE if any check returned no result or something kept it from running, else PASS. Say that word first, then each check's own result. Name every check that came back false, quote why, and if it passed on the rerun, say that and what you redid. The checks are the ones you wrote before you started (§1), edge cases included: a validation that only tests one of your steps isn't one, and you can't relabel a check as one afterwards. Passing checks don't soften the verdict: never "partly verified" or "mostly passed".
 
 On a cloud Mac, `revyl computer validation` prints `status` instead: `passed` is a pass, `failed` a fail (quote `status_reason`), and `uncertain` is inconclusive. Its reasons can be a bare score, so pair a passing check with one false control statement, and read the screenshot yourself.
 
@@ -132,5 +166,19 @@ Change one thing and run the failed check once more, at most, in the same sessio
 “Searching by the short ID returned exactly one session.” On the [canvas](references/revyl-artifact.md), show the masked result count with the search field, linked to the session that demonstrated it. If sign-in blocked the search, say that instead. For CLI-only changes, quote the safe observed result without inventing a screen or session.
 
 **Say what you didn't check.** When the change touches several apps, or several key flows in `.revyl/verify.md`, and you didn't check them all, the reply names each one left out and why: no build or preview, out of budget, stopped by an earlier failure, or the change can't affect it. For example, "Not checked: Store (iOS), no build of this change; Store (web) Orders, the change doesn't touch it." An app left out is never covered by another app's pass. Keep this list in the reply and the handoff, not on the canvas.
+
+**Say how you tried to break it.** One line per edge case: what you did, why it fits this change, and what it showed. Then the ones not tried, each with its reason. For example:
+
+- Added the same item twice, because the new Add button sends the request itself: the cart shows it once, quantity 2.
+- Reloaded during the save, because the draft now lives in memory: **the text was gone.**
+- Not tried: signed out, needs a second session.
+
+For one that failed, give the exact steps to reproduce it, from the first screen on: what was open, every tap and the text typed, what you expected and what appeared. Say what it belongs to and why (§5): caused by this change, there before it with what you ran to prove it, or unknown. The verdict stays the same. If that failure decides the run, it's the one sentence and crop on the canvas. The list stays in the reply and the handoff.
+
+End the handoff with one line of separate fields, and on a commit run end the reply with it too:
+
+`checks=pass|fail|inconclusive attribution=change|pre_existing|unknown gate=allow|block committed=true|false`
+
+`checks` is the verdict. `attribution` covers what failed: with several failures, give the first that applies of `change`, `unknown`, `pre_existing`, and leave it out when nothing failed. `gate` is what the rules above say about a commit, also when you didn't make one. `committed` is what happened.
 
 Keep the revision, checks, step evidence, reasons and gaps under `.verify/verify/<run-id>/`. Link verified device reports in the handoff; identify a Mac by its `computer_session_id`.

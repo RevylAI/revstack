@@ -47,7 +47,7 @@ Plans a pre-merge sweep from the diff. Runs /verify and only the additional chec
 
 ### verify
 
-Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI and shows the state that answers the main check. A session that merely ran proves nothing.
+Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI, then tries to break the change with a few edge cases that fit it, and shows the state that answers the main check. A session that merely ran proves nothing.
 
 **Use when:**
 - You want to check a change end to end before or after merging
@@ -58,6 +58,7 @@ Checks a change end to end in a bounded Revyl device session, or on a cloud Mac 
 - Reading the diff and picking the platform
 - Putting the change where Revyl can reach it (preview URL, uploaded build, cloud Mac)
 - Writing 1 to 4 checks and reading their validation fields
+- Picking 2 to 4 edge cases from the diff (one before a commit), trying them in the same session, and saying what each showed
 - Confirming the environment runs the change, and what to do on a fail or inconclusive
 
 ### setup-verify

@@ -1,6 +1,6 @@
 # Verify
 
-Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI and shows the state that answers the main check. A session that merely ran proves nothing. Reads `.revyl/verify.md` when the repository has one; `/setup-verify` writes it.
+Checks a change end to end in a bounded Revyl device session, or on a cloud Mac when the platform requires it. The agent reads the diff, drives the flow with the CLI, then tries to break the change with a few edge cases that fit it, and shows the state that answers the main check. A session that merely ran proves nothing. Reads `.revyl/verify.md` when the repository has one; `/setup-verify` writes it.
 
 ## Structure
 
@@ -11,6 +11,6 @@ Checks a change end to end in a bounded Revyl device session, or on a cloud Mac 
 
 - "/verify"
 - "Verify my change in a cloud browser"
-- "Prove this PR works end to end"
+- "Prove this PR works end to end, and try to break it"
 - "Check that the new search page works on Android"
 - "Verify that https://example.com loads and shows the pricing table"
