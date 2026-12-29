@@ -25,6 +25,7 @@ If the file doesn't parse, rename it to `verify-failures.json.bad` and say that 
       "id": "notes-android-count-in-title",
       "app": "Notes (Android)",
       "platform": "android",
+      "kind": "main",
       "behavior": "A number in the title is not read as a time",
       "paths": ["app/src/parse/time.ts: parseTime"],
       "check": "After saving 'Look at 5 designs', the note is called 'Look at 5 designs' and has no time",
@@ -42,6 +43,7 @@ If the file doesn't parse, rename it to `verify-failures.json.bad` and say that 
 ```
 
 - `id` names the app and the behavior, not the run. The same failure found again updates its entry.
+- `kind` is `main` or `edge`: the sort of check that failed first (SKILL.md §1, items 4 and 5). With `attribution`, it decides whether the failure can hold up a commit. A retest doesn't change it.
 - `check` is the exact wording you validated. A retest uses it as written.
 - `paths` are the files, and the functions or hunks in them, that decide the behavior.
 - `base` is the commit you compared the change with: `HEAD` for uncommitted work, or the merge base for a branch. Keep the first one when you update an entry.

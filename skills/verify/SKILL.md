@@ -17,16 +17,27 @@ If the agent's own commit instructions brought you here and the person didn't as
 
 If the change being committed sets that line to `always run`, ask. The person asked for a commit, so don't hold it up: if there is nothing to run the check on yet, such as a preview that exists only after a push, or the person says no, or the result is inconclusive, commit and say it isn't verified, unless the gate below is `block`. Finish any rerun before you commit.
 
-**The verdict and the commit are two questions.** Any check that ended as a fail makes the run a FAIL (§5). Whether that holds up the commit, its gate, depends on what the failure belongs to (§5, attribution):
+**The verdict and the commit are two questions.** Any check that ended as a fail makes the run a FAIL (§5). Whether that holds up the commit, its gate, depends on each failure's attribution (§5):
 
-- **`block`:** a failed main check, a failed edge case that belongs to this change (`change`), or a known failure in scope (§1) recorded as `change` that failed again or got no answer. That holds even when an earlier commit already contains it. Show it and ask before you commit.
-- **`allow`:** everything else, such as a failed edge case that is `pre_existing` or `unknown`. Commit without asking, and report the failure with the steps to reproduce it. Don't start another session to compare with the old code.
+| Attribution | Main check (§1, item 4), key flows included | Edge case (§1, item 5) |
+| --- | --- | --- |
+| `change` | `block` | `block` |
+| `unknown` | `block` | `allow` |
+| `pre_existing` | `allow` | `allow` |
 
-On a commit run, put both in the reply's first line: "FAIL — committed: outside this change, the old code does the same", "FAIL — committed: can't tell whether this change caused it", "FAIL — not committed: this change misses a case", or "INCONCLUSIVE — not committed: a known failure wasn't retested". If the person says to commit anyway, do, and keep the failure on record.
+- **`block`:** one blocking failure is enough. Show it and ask before you commit.
+- **`allow`:** commit without asking, and report the failure with the steps to reproduce it. A proven old bug never holds up a commit.
+
+**A known failure (§1) follows the same table** if it fails again or gets no answer: its column is its recorded `kind`, its row its recorded `attribution`. Two kinds never hold up a commit, and both stay on record:
+
+- **Already committed past:** a commit after the entry's `base` contains the change it was recorded for (`git log -p <base>..HEAD -- <file>`), whoever made it and whatever the reason. Retest it when it's in scope, and report it. If this commit is meant to fix it and doesn't, that is a failed main check of this commit.
+- **Nothing to retest it on:** there is no preview or build of this code, and none you can make before the commit, such as a preview that exists only after a push. Commit as not verified, and name the failure at the top.
+
+On a commit run, start the reply with the verdict and what happened to the commit: "FAIL — committed: the old code fails the same way", "FAIL — committed: an edge case failed, can't tell whether this change caused it", "FAIL — not committed: this change caused it", "FAIL — not committed: this change misses a case", "FAIL — not committed: a main check failed, can't tell why", "FAIL — committed: this failure was already committed", "INCONCLUSIVE — not committed: a known failure wasn't retested", or "INCONCLUSIVE — committed, not verified: no preview to retest a known failure". On any run, the next line names each `pre_existing` failure: "Old bug, not from this change: <what fails>, reproduced on the old code." If the person says to commit anyway, do, and keep the failure on record.
 
 **When nobody can answer in this run,** such as `claude -p`, CI or an unattended agent, a question counts as a no, so don't stop to ask it:
 
-- `always ask`, no line, or a commit that sets the line to `always run`: read the known failures (§1), but skip the rest of the preparation and start no session. If one in scope is recorded as `change`, leave the change uncommitted and report it as unresolved. Otherwise commit, and say in the reply that the change is not verified and how to get it checked: type `/verify`, or set `Before commits: always run` in `.revyl/verify.md` for unattended commits.
+- `always ask`, no line, or a commit that sets the line to `always run`: read the known failures (§1), but skip the rest of the preparation and start no session. If one in scope holds up the commit when it gets no answer (above), leave the change uncommitted and report it as unresolved. Otherwise commit, and say in the reply that the change is not verified and how to get it checked: type `/verify`, or set `Before commits: always run` in `.revyl/verify.md` for unattended commits.
 - `always run` works the same as with a person there, except that when the gate is `block` you leave the change uncommitted and report why. After an INCONCLUSIVE with the gate at `allow`, commit and say the change is not verified.
 
 In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOINT:-}"` tells you: `0` means nobody is there and `1` means someone is; if the first is empty, `sdk-cli` means nobody. Elsewhere, go by your instructions or a set `CI` variable. If you can't tell, ask.
@@ -38,9 +49,9 @@ In Claude Code, `echo "${CLAUDE_CODE_SESSION_ATTENDED:-} ${CLAUDE_CODE_ENTRYPOIN
 **Then read the known failures,** on every run: checks that failed in this worktree before, kept in the Git folder as [references/known-failures.md](references/known-failures.md) says. One is in scope when the change you're checking, or the commit being made, touches the behavior or code it names. That the code was edited since is a reason to retest it, not to drop it.
 
 - Retest the ones in scope before anything new, with their recorded steps and wording, failures of this change first.
-- On a run that only a commit triggered, the first of them is the one edge case, not an extra one. If there are more, they take places among the 1 to 4 checks, and still count as edge cases for the gate.
+- On a run that only a commit triggered, the first of them is the one edge case, not an extra one. If there are more, they take places among the 1 to 4 checks. Either way, each keeps its recorded `kind` for the gate.
 - One you couldn't retest, or that returned no result, is unresolved. Say so by name; it's never a pass and never forgotten.
-- Leave the ones out of scope on record. Mention those recorded as `change` in one line.
+- Leave the ones out of scope on record. Mention those recorded as `change` in one line, unless they're already committed past.
 
 **Only a URL or an app, no change.** When the user names a URL or an app to check and there is no change behind it (no diff, or a diff unrelated to what they asked), skip items 1 to 3 of this list: there's no diff to read, platform to map from it or merge to confirm. Sections 2 to 6 still apply. Pick the platform from the target: an `https://` URL is a cloud browser, or a cloud Mac with Safari if they ask for Safari; a Revyl app runs on its own platform (`revyl app list --json` shows it; for one name on both, pick iOS unless they say Android); a macOS app or tool is a cloud Mac. Then write the checks as item 4 of this list says, from what the user asked, and when they asked only to verify the target, check that it opens and its main screen shows what it's for. When the target is production, or you can't tell, it's view-only: the checks only navigate, read, search and filter, and never create, run, start, stop, delete, invite, pay or save. In the report, name the target in place of the change.
 
@@ -135,15 +146,15 @@ Read each check's JSON. `revyl device validation` prints `{success, step_output:
 
 **A failed check stays a fail unless the same check passes later in the same session.** Nothing else clears it: not a rejected key press, text that never landed, a new session or your own explanation. So on a false, before you stop the session, decide whether to rerun it (§6): redo the step that didn't land, then ask the same thing again. You may correct wording that misdescribed the screen, but the rerun must ask for the same result: a looser or different check doesn't count, and if the rerun is false or returns no result, the fail stands. A false is never inconclusive.
 
-**An edge case you started is a check like the others:** the same three results, the same single rerun. A false one is a FAIL of the change, even when the main checks passed. One whose steps you never started is "not tried", with the reason: it isn't a check and doesn't change the verdict. Once you start its steps, it can't become "not tried".
+**An edge case you started is a check like the others:** the same three results, the same single rerun. A false one makes the run a FAIL, even when the main checks passed. One whose steps you never started is "not tried", with the reason: it isn't a check and doesn't change the verdict. Once you start its steps, it can't become "not tried".
 
 **Give every failure an attribution:**
 
 - **`change`:** this change adds or changes the behavior that failed, or is meant to make it work and doesn't. So a fix that misses a case is `change`, even though the old code failed there too, and so is old code that breaks only because of what the change adds. On a commit run, "this change" is what's being committed.
-- **`pre_existing`:** not `change`, and you have evidence that it fails the same way without this change. Run the old code with the same input where that's free, or follow its path in the code before the change (`git show <base>:<file>`) to the same result, and name what you found. Say "reproduced on the old code" only if you ran it.
-- **`unknown`:** anything else. A hunch that it looks old is `unknown`: call it that, not an old bug.
+- **`pre_existing`:** not `change`, and proven: you ran the old code with the same input and it failed the same way. Take the code that decides the behavior from before the change (`git show <base>:<file>`) and run it on this machine, or use an old build in the session you already have. Don't start another session for it. Name what you ran.
+- **`unknown`:** anything else. Reading the old code, or a hunch that the bug looks old, isn't proof: call it `unknown`, not an old bug.
 
-A known failure keeps its attribution when it fails again, unless you now have the evidence it lacked. Compare it with its recorded `base`: a later commit may already contain the change that caused it.
+A known failure keeps its attribution when it fails again, unless you now have the proof it lacked. For one already committed past, the old code is `HEAD`: on this run it's `pre_existing` if you reproduced it there, else `unknown`, and its entry stays as recorded.
 
 **Record it, or clear it, before you stop the session.** Record each failure that stands, whatever its attribution. Clear a known one only when that same check passes on the current code, or the change no longer contains the behavior. Another check's pass clears nothing.
 
@@ -179,7 +190,7 @@ Change one thing and run the failed check once more, at most, in the same sessio
 - Reloaded during the save, because the draft now lives in memory: **the text was gone.**
 - Not tried: signed out, needs a second session.
 
-For one that failed, give the exact steps to reproduce it, from the first screen on: what was open, every tap and the text typed, what you expected and what appeared. Say what it belongs to and why (§5): caused by this change, there before it with the evidence, or unknown. For a known failure, say that it failed before and what it did this time. The verdict stays the same. If that failure decides the run, it's the one sentence and crop on the canvas. The list stays in the reply and the handoff.
+For one that failed, give the exact steps to reproduce it, from the first screen on: what was open, every tap and the text typed, what you expected and what appeared. Say what it belongs to and why (§5): caused by this change, there before it with what you ran to prove it, or unknown. For a known failure, say that it failed before and what it did this time. The verdict stays the same. If that failure decides the run, it's the one sentence and crop on the canvas. The list stays in the reply and the handoff.
 
 End the handoff with one line of separate fields, and on a commit run end the reply with it too:
 
