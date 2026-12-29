@@ -28,7 +28,7 @@ If the change being committed sets that line to `always run`, ask. The person as
 - **`block`:** one blocking failure is enough. Show it and ask before you commit.
 - **`allow`:** commit without asking, and report the failure with the steps to reproduce it. A proven old bug never holds up a commit.
 
-**A known failure (§1) follows the same table** if it fails again or gets no answer: its column is its recorded `kind`, its row its recorded `attribution`. Two kinds never hold up a commit, and both stay on record:
+**A known failure (§1) follows the same table** if it fails again or gets no answer: its column is its recorded `kind`, its row its recorded `attribution`. Two exceptions are `allow` whatever the table says, and both stay on record:
 
 - **Already committed past:** a commit after the entry's `base` contains the change it was recorded for (`git log -p <base>..HEAD -- <file>`), whoever made it and whatever the reason. Retest it when it's in scope, and report it. If this commit is meant to fix it and doesn't, that is a failed main check of this commit.
 - **Nothing to retest it on:** there is no preview or build of this code, and none you can make before the commit, such as a preview that exists only after a push. Commit as not verified, and name the failure at the top.
@@ -154,7 +154,7 @@ Read each check's JSON. `revyl device validation` prints `{success, step_output:
 - **`pre_existing`:** not `change`, and proven: you ran the old code with the same input and it failed the same way. Take the code that decides the behavior from before the change (`git show <base>:<file>`) and run it on this machine, or use an old build in the session you already have. Don't start another session for it. Name what you ran.
 - **`unknown`:** anything else. Reading the old code, or a hunch that the bug looks old, isn't proof: call it `unknown`, not an old bug.
 
-A known failure keeps its attribution when it fails again, unless you now have the proof it lacked. For one already committed past, the old code is `HEAD`: on this run it's `pre_existing` if you reproduced it there, else `unknown`, and its entry stays as recorded.
+A known failure keeps its attribution when it fails again, unless you now have the proof it lacked. For one already committed past, the old code is `HEAD`: on this run it's `pre_existing` if you reproduced it there, else `unknown`, while its entry keeps the recorded attribution.
 
 **Record it, or clear it, before you stop the session.** Record each failure that stands, whatever its attribution. Clear a known one only when that same check passes on the current code, or the change no longer contains the behavior. Another check's pass clears nothing.
 
